@@ -3,7 +3,9 @@
 Flutter Desktop + Rust Core 的跨平台磁盘空间管理软件（设计见 `Claude.md`）。
 本仓库是 Monorepo：Flutter 应用在 `apps/desktop`，Rust 工作区在 `crates/`。
 
-当前进度 = **Sprint 0 / 第一周**（技术底座）：
+当前进度：
+
+**Sprint 0 / 第一周（技术底座）**
 
 - [x] Flutter 桌面项目初始化（`apps/desktop`，linux/macos/windows）
 - [x] Rust Workspace 初始化（按 Claude.md §6.1 目录 + §6.2 crate 职责）
@@ -13,18 +15,37 @@ Flutter Desktop + Rust Core 的跨平台磁盘空间管理软件（设计见 `Cl
 - [x] SQLite 初始化（`crates/core/database` + `migrations/001_initial.sql`）
 - [x] Dart↔Rust 通信测试（真实 FFI 集成测试 + widget 测试）
 
+**Sprint 1 / 第二周（磁盘扫描引擎，Claude.md §7.2）**
+
+- [x] 获取磁盘分区 / 容量信息（复用 Sprint 0 的 storage）
+- [x] 目录递归遍历（`crates/core/scanner`，walkdir，不跟随符号链接）
+- [x] 文件元数据提取（大小/mtime/ctime/atime/dev/ino/hidden 标志）
+- [x] 文件类型识别（扩展名 → video/audio/image/archive/installer/…，含常见 MIME）
+- [x] 扫描进度（批量事件 + 共享快照，Dart 侧 200ms 轮询）
+- [x] 任务暂停、继续、取消（`ScanControl`：原子取消 + Condvar 暂停）
+- [x] 权限异常处理（错误计数 + 路径采样，不中断扫描）
+- [x] 扫描结果入库（`scan_tasks`/`scan_roots`/`file_entries`，批量事务）
+- [x] 扫描页 UI（首页右上角入口 → 授权目录输入 → 实时统计 → 结果汇总）
+
 另有先前完成的 **P0 CLI**（`crates/cli`，just-clean）：规则扫描 + 回收站 + 手动确认，
 它验证的扫描/排除/回收站逻辑将逐步迁入 scanner/rules/quarantine 等 crate。
 
 ## 目录结构（对齐 Claude.md §6.1）
 
 ```
-apps/desktop/          Flutter 应用（Riverpod；lib/features/dashboard 为首页）
+apps/desktop/          Flutter 应用（Riverpod 3）
+  lib/features/dashboard/  首页磁盘概览
+  lib/features/scan/       扫描页（启动/暂停/继续/取消 + 200ms 轮询进度）
   lib/src/rust/        frb codegen 生成（勿手改，改 crates/ffi/src/api 后重新生成）
 crates/
-  core/{scanner,analyzer,duplicate,rules,cleaner,quarantine,storage,database,ai_runtime,task_manager}
+  core/scanner         扫描引擎：遍历/元数据/类型识别/ScanControl（Sprint 1）
+  core/task_manager    扫描任务生命周期：后台线程 + 进度快照 + 入库（Sprint 1）
+  core/{analyzer,duplicate,rules,cleaner,quarantine,ai_runtime}  Sprint 2+ 占位
+  core/storage         磁盘分区与容量（sysinfo）
+  core/database        SQLite：迁移 + scan_store 批量入库
   platform/{platform_common,platform_macos,platform_windows}
-  ffi/                 frb API（get_disk_infos / init_database）
+  ffi/                 frb API（get_disk_infos / init_database / start_scan /
+                       get_scan_snapshot / pause|resume|cancel_scan）
   cli/                 just-clean P0 CLI
 migrations/            SQLite Schema（001 = Claude.md §5.3）
 scripts/generate_frb.sh  可重复的代码生成流程

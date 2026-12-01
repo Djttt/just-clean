@@ -89,7 +89,27 @@ flutter run -d linux                   # 需要 §2 的 GTK/cmake
 - 新增迁移：加 `migrations/002_xxx.sql`，把 `SCHEMA_VERSION` +1 并 `include_str!`，
   保持 `migrate` 按版本顺序在事务里执行。
 
-## 6. 已知注意事项
+## 6. 扫描引擎（Sprint 1）
+
+调用链：`ScanPage(UI) → ScanController(200ms Timer 轮询) → frb → crates/ffi
+→ task_manager(后台线程) → scanner(WalkDir) → database/scan_store(批量事务)`。
+
+- **进度模型**：扫描线程把 scanner 的批量事件写进共享快照
+  （`TaskManager::snapshot`），Dart 每 200ms 轮询一次；终态
+  （completed/cancelled/failed）后自动停表。不采用每文件回调，避免 FFI 风暴。
+- **状态机**（与 `scan_tasks.status` 列一致，Rust `task_manager::status` /
+  Dart `ScanStatus` 双端枚举需保持同步）：
+  `queued → running ⇄ paused → cancelling → cancelled | completed`，DB 异常 → `failed`。
+- **暂停实现**：`ScanControl` 用 Mutex+Condvar 阻塞扫描循环；取消是原子标志，
+  暂停中也能被取消唤醒。
+- **入库**：每 ≤2000 条一个事务写 `file_entries`；任务行记录
+  `files_scanned / bytes_scanned / errors_count / started_at / completed_at`。
+  字节数只统计普通文件；目录与符号链接入库但不计字节。
+- **默认路径**：数据库 `~/.spacepilot/spacepilot.db`（`defaultDbPath()`），
+  默认扫描目录 = 用户主目录（`defaultScanRoot()`）。
+  注意：把数据库文件放进被扫描目录内部会被计入统计（测试特意分开放）。
+
+## 7. 已知注意事项
 
 - Flutter 3.50 起模板不再默认 `package:flutter/material.dart`，本项目统一用
   `package:material_ui/material_ui.dart`。
@@ -98,5 +118,7 @@ flutter run -d linux                   # 需要 §2 的 GTK/cmake
 - frb 在 `crates/ffi/src/lib.rs` 顶部注入 `mod frb_generated;`，
   模块文档注释 `//!` 必须放在它之前（否则 E0753）；
   `crates/ffi/Cargo.toml` 的 `[lints.rust] check-cfg` 已声明 `cfg(frb_expand)`。
+- flutter_riverpod 3.x 已移除 `StateNotifier` 导出：状态控制器统一用
+  `Notifier` + `NotifierProvider`（见 `features/scan/scan_controller.dart`）。
 - P0 CLI（`crates/cli`，`just-clean scan`）仍可独立使用；
-  其逻辑将随 Sprint 1 逐步迁入 `crates/core/*`。
+  其逻辑将随 Sprint 2/3 逐步迁入 `crates/core/*`。

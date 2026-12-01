@@ -51,4 +51,47 @@ void main() {
       tmp.deleteSync(recursive: true);
     }
   }, skip: skip);
+
+  // Sprint 1 验收：扫描授权目录，正确统计文件数量和空间占用。
+  test('real ffi: scan counts files/bytes and persists to sqlite', () async {
+    const terminal = {'completed', 'cancelled', 'failed'};
+    final tmp = Directory.systemTemp.createTempSync('spacepilot-scan');
+    try {
+      // 扫描树与 db 分开，scan.db 不会被计入统计。
+      Directory('${tmp.path}/tree/sub').createSync(recursive: true);
+      File('${tmp.path}/tree/a.txt').writeAsStringSync('x' * 100);
+      File('${tmp.path}/tree/.hidden').writeAsStringSync('x' * 7);
+      File('${tmp.path}/tree/sub/b.bin').writeAsStringSync('x' * 250);
+      File('${tmp.path}/tree/sub/c.jpg').writeAsStringSync('x' * 50);
+
+      final id =
+          await startScan(dbPath: '${tmp.path}/scan.db', roots: ['${tmp.path}/tree']);
+      expect(id, isNotEmpty);
+
+      ApiScanSnapshot? snap;
+      for (var i = 0; i < 400; i++) {
+        snap = await getScanSnapshot(taskId: id);
+        if (snap != null && terminal.contains(snap.status)) break;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      expect(snap?.status, 'completed');
+      expect(snap?.filesScanned.toInt(), 4); // 含 .hidden（include_hidden = true）
+      expect(snap?.bytesScanned.toInt(), 407);
+      expect(snap?.dirsScanned.toInt(), 2);
+
+      // 取消路径：小树立刻完成或取消都算到达终态。
+      final id2 =
+          await startScan(dbPath: '${tmp.path}/scan2.db', roots: ['${tmp.path}/tree']);
+      await cancelScan(taskId: id2);
+      ApiScanSnapshot? snap2;
+      for (var i = 0; i < 400; i++) {
+        snap2 = await getScanSnapshot(taskId: id2);
+        if (snap2 != null && terminal.contains(snap2.status)) break;
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      expect(terminal, contains(snap2?.status));
+    } finally {
+      tmp.deleteSync(recursive: true);
+    }
+  }, skip: skip);
 }

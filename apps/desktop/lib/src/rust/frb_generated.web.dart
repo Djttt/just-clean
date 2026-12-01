@@ -33,7 +33,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiDiskInfo dco_decode_api_disk_info(dynamic raw);
 
   @protected
+  ApiScanSnapshot dco_decode_api_scan_snapshot(dynamic raw);
+
+  @protected
+  ApiScanSnapshot dco_decode_box_autoadd_api_scan_snapshot(dynamic raw);
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
 
   @protected
   List<ApiDiskInfo> dco_decode_list_api_disk_info(dynamic raw);
@@ -46,6 +58,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  ApiScanSnapshot? dco_decode_opt_box_autoadd_api_scan_snapshot(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
   BigInt dco_decode_u_64(dynamic raw);
@@ -66,7 +84,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiDiskInfo sse_decode_api_disk_info(SseDeserializer deserializer);
 
   @protected
+  ApiScanSnapshot sse_decode_api_scan_snapshot(SseDeserializer deserializer);
+
+  @protected
+  ApiScanSnapshot sse_decode_box_autoadd_api_scan_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
   List<ApiDiskInfo> sse_decode_list_api_disk_info(SseDeserializer deserializer);
@@ -79,6 +111,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  ApiScanSnapshot? sse_decode_opt_box_autoadd_api_scan_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_u_64(SseDeserializer deserializer);
@@ -105,7 +145,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_api_disk_info(ApiDiskInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_api_scan_snapshot(
+    ApiScanSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_api_scan_snapshot(
+    ApiScanSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_api_disk_info(
@@ -127,6 +185,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_api_scan_snapshot(
+    ApiScanSnapshot? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_64(BigInt self, SseSerializer serializer);

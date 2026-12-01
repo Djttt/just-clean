@@ -2,5 +2,11 @@
 name = "task_manager"
 version.workspace = true
 edition.workspace = true
+description = "扫描任务生命周期、进度快照与入库 (Sprint 1, Claude.md §6.2)"
 
 [dependencies]
+scanner = { path = "../scanner" }
+database = { path = "../database" }
+rusqlite = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }

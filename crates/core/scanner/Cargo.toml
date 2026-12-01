@@ -2,5 +2,7 @@
 name = "scanner"
 version.workspace = true
 edition.workspace = true
+description = "目录遍历、元数据提取、类型识别 (Sprint 1, Claude.md §3.4)"
 
 [dependencies]
+walkdir = { workspace = true }

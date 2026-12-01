@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../scan/scan_page.dart';
 import 'providers.dart';
 import 'widgets/disk_card.dart';
 
@@ -15,6 +16,14 @@ class DashboardPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('SpacePilot AI'),
         actions: [
+          IconButton(
+            key: const Key('goto-scan-button'),
+            icon: const Icon(Icons.play_circle_outline),
+            tooltip: '磁盘扫描',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ScanPage()),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(

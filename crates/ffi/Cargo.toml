@@ -12,6 +12,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 flutter_rust_bridge = "=2.13.0"
 storage = { path = "../core/storage" }
 database = { path = "../core/database" }
+task_manager = { path = "../core/task_manager" }
 
 # flutter_rust_bridge 编译期使用 `--cfg frb_expand`
 [lints.rust]

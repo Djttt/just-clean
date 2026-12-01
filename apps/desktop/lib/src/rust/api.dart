@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -17,6 +17,33 @@ Future<List<ApiDiskInfo>> getDiskInfos() =>
 /// Idempotent: re-running on a migrated database applies nothing.
 Future<ApiDbStatus> initDatabase({required String path}) =>
     RustLib.instance.api.crateApiInitDatabase(path: path);
+
+/// 启动一次后台扫描（`roots` = 用户授权目录），立即返回 task id。
+Future<String> startScan({
+  required String dbPath,
+  required List<String> roots,
+  BigInt? maxDepth,
+}) => RustLib.instance.api.crateApiStartScan(
+  dbPath: dbPath,
+  roots: roots,
+  maxDepth: maxDepth,
+);
+
+/// 轮询任务快照；任务不存在返回 `None`。
+Future<ApiScanSnapshot?> getScanSnapshot({required String taskId}) =>
+    RustLib.instance.api.crateApiGetScanSnapshot(taskId: taskId);
+
+/// 暂停（扫描循环会在当前条目处阻塞）。
+Future<void> pauseScan({required String taskId}) =>
+    RustLib.instance.api.crateApiPauseScan(taskId: taskId);
+
+/// 继续。
+Future<void> resumeScan({required String taskId}) =>
+    RustLib.instance.api.crateApiResumeScan(taskId: taskId);
+
+/// 取消；最终状态由扫描线程落为 `cancelled`。
+Future<void> cancelScan({required String taskId}) =>
+    RustLib.instance.api.crateApiCancelScan(taskId: taskId);
 
 /// Result of opening + migrating the SQLite database.
 class ApiDbStatus {
@@ -92,4 +119,52 @@ class ApiDiskInfo {
           availableBytes == other.availableBytes &&
           usedBytes == other.usedBytes &&
           platform == other.platform;
+}
+
+/// 扫描任务状态快照（UI 轮询用，建议 100–300ms 间隔）。
+class ApiScanSnapshot {
+  final String taskId;
+  final List<String> roots;
+  final String status;
+  final BigInt filesScanned;
+  final BigInt dirsScanned;
+  final BigInt bytesScanned;
+  final BigInt errorsCount;
+  final String? currentPath;
+
+  const ApiScanSnapshot({
+    required this.taskId,
+    required this.roots,
+    required this.status,
+    required this.filesScanned,
+    required this.dirsScanned,
+    required this.bytesScanned,
+    required this.errorsCount,
+    this.currentPath,
+  });
+
+  @override
+  int get hashCode =>
+      taskId.hashCode ^
+      roots.hashCode ^
+      status.hashCode ^
+      filesScanned.hashCode ^
+      dirsScanned.hashCode ^
+      bytesScanned.hashCode ^
+      errorsCount.hashCode ^
+      currentPath.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiScanSnapshot &&
+          runtimeType == other.runtimeType &&
+          taskId == other.taskId &&
+          roots == other.roots &&
+          status == other.status &&
+          filesScanned == other.filesScanned &&
+          dirsScanned == other.dirsScanned &&
+          bytesScanned == other.bytesScanned &&
+          errorsCount == other.errorsCount &&
+          currentPath == other.currentPath;
 }

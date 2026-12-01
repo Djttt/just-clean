@@ -3,6 +3,8 @@
 //! Schema 位于仓库根 `migrations/`，以 `include_str!` 内嵌，
 //! 版本通过 `PRAGMA user_version` 跟踪；`migrate` 幂等。
 
+pub mod scan_store;
+
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -64,7 +66,12 @@ pub fn migrate(conn: &Connection) -> Result<Vec<i64>, DbError> {
     for version in (current + 1)..=SCHEMA_VERSION {
         let sql = match version {
             1 => MIGRATION_001,
-            v => return Err(DbError::Migration(v, rusqlite::Error::InvalidParameterName(format!("no migration {v}")))),
+            v => {
+                return Err(DbError::Migration(
+                    v,
+                    rusqlite::Error::InvalidParameterName(format!("no migration {v}")),
+                ))
+            }
         };
         let tx = conn.unchecked_transaction()?;
         tx.execute_batch(sql)
@@ -140,7 +147,11 @@ mod tests {
         assert!(migrate(&conn).unwrap().is_empty());
         assert_eq!(table_count(&conn).unwrap(), EXPECTED_TABLES);
         let v: String = conn
-            .query_row("SELECT value FROM app_settings WHERE key = 'ui.theme'", [], |r| r.get(0))
+            .query_row(
+                "SELECT value FROM app_settings WHERE key = 'ui.theme'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(v, "dark");
         std::fs::remove_dir_all(&dir).unwrap();
