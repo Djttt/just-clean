@@ -1,0 +1,6 @@
+[package]
+name = "cleaner"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

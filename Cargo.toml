@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/core/scanner",
+  "crates/core/analyzer",
+  "crates/core/duplicate",
+  "crates/core/rules",
+  "crates/core/cleaner",
+  "crates/core/quarantine",
+  "crates/core/storage",
+  "crates/core/database",
+  "crates/core/ai_runtime",
+  "crates/core/task_manager",
+  "crates/platform/platform_common",
+  "crates/platform/platform_macos",
+  "crates/platform/platform_windows",
+  "crates/ffi",
+  "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+# shared (per Claude.md §6.2)
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+sha2 = "0.10"
+walkdir = "2"
+uuid = { version = "1", features = ["v4"] }
+thiserror = "2"
+tracing = "0.1"
+# added for this workspace
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+toml = "0.8"
+sysinfo = "0.32"
+flutter_rust_bridge = "2"

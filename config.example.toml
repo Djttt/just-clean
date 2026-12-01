@@ -1,0 +1,23 @@
+# just-clean configuration.
+# Place at $XDG_CONFIG_HOME/just-clean/config.toml, or set $JUST_CLEAN_CONFIG
+# to a path. A missing file means "use all defaults".
+
+# Roots that `scan`/`clean` walk when no paths are given on the CLI.
+# Default: [$XDG_CACHE_HOME] (typically ~/.cache).
+clean_roots = ["~/.cache"]
+
+# Never a candidate, never even descended into. `~` is expanded.
+# Default: system prefixes (/usr, /etc, /bin, /sbin, /lib, /lib64, /boot,
+# /sys, /proc, /dev, /run) plus ~/Documents, ~/Desktop, ~/Downloads,
+# ~/Pictures, ~/Music, ~/Videos.
+# NOTE: setting this key replaces the defaults entirely.
+# protected_dirs = ["/usr", "/etc", "~/Documents", "~/Downloads"]
+
+# Skip files smaller than this (bytes). Default: 0.
+# min_size_bytes = 0
+
+# Only consider files not modified within the last N days. Default: 0 (off).
+# min_age_days = 0
+
+# Treat dotfiles as candidates. Default: true.
+# include_hidden = true

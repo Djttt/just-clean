@@ -1,0 +1,9 @@
+[package]
+name = "storage"
+version.workspace = true
+edition.workspace = true
+description = "磁盘和空间分析 (Claude.md §6.2)"
+
+[dependencies]
+serde = { workspace = true }
+sysinfo = { workspace = true }

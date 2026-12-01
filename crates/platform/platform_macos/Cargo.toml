@@ -1,0 +1,6 @@
+[package]
+name = "platform_macos"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

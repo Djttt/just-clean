@@ -1,0 +1,18 @@
+# Rust
+/target/
+
+# Flutter/Dart
+apps/desktop/.dart_tool/
+apps/desktop/build/
+apps/desktop/.flutter-plugins*
+apps/desktop/.packages
+apps/desktop/*.iml
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# frb dumps
+crates/ffi/target/

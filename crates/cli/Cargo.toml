@@ -1,0 +1,18 @@
+[package]
+name = "just-clean"
+version.workspace = true
+edition.workspace = true
+description = "Rule-based reversible file cleanup CLI (P0 engine, debug tool)"
+
+[[bin]]
+name = "just-clean"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+dirs = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+walkdir = { workspace = true }

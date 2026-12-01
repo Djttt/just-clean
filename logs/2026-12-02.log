@@ -1,0 +1,750 @@
+[2026-12-01T18:29:03.269Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/main.rs:26] cli=Cli { verbose: true, command: Generate(GenerateCommandArgs { watch: false, primary: GenerateCommandArgsPrimary { config_file: None, rust_input: Some("crate::api"), dart_output: Some("apps/desktop/lib/src/rust"), c_output: None, duplicated_c_output: None, rust_root: Some("crates/ffi"), rust_output: None, dart_entrypoint_class_name: None, dart_format_line_length: None, dart_preamble: None, rust_preamble: None, dart_collection_deep_equality: false, no_dart_enums_style: false, no_add_mod_to_lib: false, llvm_path: None, llvm_compiler_opts: None, dart_root: None, no_build_runner: false, extra_headers: None, no_web: false, no_deps_check: false, default_external_library_loader_web_prefix: None, wasm_bindgen_name: None, no_dart3: false, full_dep: false, default_rust_opaque_codec: None, local: false, enable_lifetime: false, type_64bit_int: false, no_default_dart_async: false, no_auto_upgrade_dependency: false, parse_const: false, no_dart_format: false, no_dart_fix: false, no_rust_format: false, stop_on_error: false, dump: None, dump_all: false, rust_features: None }, skip_fvm_install: false }) }
+[2026-12-01T18:29:03.269Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/mod.rs:38] config=Config { base_dir: None, rust_input: Some("crate::api"), dart_output: Some("apps/desktop/lib/src/rust"), c_output: None, duplicated_c_output: None, rust_root: Some("crates/ffi"), rust_output: None, dart_entrypoint_class_name: None, dart_format_line_length: None, dart_preamble: None, rust_preamble: None, dart_collection_deep_equality: None, dart_enums_style: None, add_mod_to_lib: None, llvm_path: None, llvm_compiler_opts: None, dart_root: None, build_runner: None, extra_headers: None, web: None, deps_check: None, dart3: None, full_dep: None, default_rust_opaque_codec: None, local: None, default_external_library_loader_web_prefix: None, wasm_bindgen_name: None, dart_type_rename: None, enable_lifetime: None, type_64bit_int: None, default_dart_async: None, auto_upgrade_dependency: None, parse_const: None, dart_format: None, dart_fix: None, rust_format: None, stop_on_error: None, dump: None, dump_all: None, rust_features: None } meta_config=MetaConfig { watch: false }
+[2026-12-01T18:29:03.269Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/config/internal_config_parser/mod.rs:34] InternalConfig.parse base_dir="/home/dj/just-clean"
+[2026-12-01T18:29:03.436Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/mod.rs:42] internal_config=InternalConfig { controller: ControllerInternalConfig { watch: false, watching_paths: ["/home/dj/just-clean/crates/ffi/src"], exclude_paths: ["/home/dj/just-clean/crates/ffi/src/frb_generated.rs"], max_count: None }, preparer: PreparerInternalConfig { dart_root: "/home/dj/just-clean/apps/desktop", deps_check: true, needs_ffigen: false }, parser: ParserInternalConfig { hir: ParserHirInternalConfig { rust_input_namespace_pack: RustInputNamespacePack { rust_input_namespace_prefixes: [Namespace { joined_path: "crate::api" }], rust_output_path_namespace: Namespace { joined_path: "crate::frb_generated" } }, rust_crate_dir: "/home/dj/just-clean/crates/ffi", third_party_crate_names: [], rust_features: None, parse_const: false }, mir: ParserMirInternalConfig { rust_input_namespace_pack: RustInputNamespacePack { rust_input_namespace_prefixes: [Namespace { joined_path: "crate::api" }], rust_output_path_namespace: Namespace { joined_path: "crate::frb_generated" } }, force_codec_mode_pack: Some(CodecModePack { dart2rust: Pde, rust2dart: Pde }), default_stream_sink_codec: Sse, default_rust_opaque_codec: Moi, stop_on_error: false, enable_lifetime: false, type_64bit_int: false, default_dart_async: true } }, generator: GeneratorInternalConfig { api_dart: GeneratorApiDartInternalConfig { dart_collection_deep_equality: false, dart_enums_style: true, dart3: true, dart_decl_base_output_path: "/home/dj/just-clean/apps/desktop/lib/src/rust", dart_impl_output_path: TargetOrCommonMap { common: "/home/dj/just-clean/apps/desktop/lib/src/rust/frb_generated.dart", io: "/home/dj/just-clean/apps/desktop/lib/src/rust/frb_generated.io.dart", web: "/home/dj/just-clean/apps/desktop/lib/src/rust/frb_generated.web.dart" }, dart_entrypoint_class_name: "RustLib", dart_preamble: "", dart_type_rename: {} }, wire: GeneratorWireInternalConfig { dart: GeneratorWireDartInternalConfig { has_ffigen: false, web_enabled: true, llvm_path: ["/opt/homebrew/opt/llvm", "/usr/local/opt/llvm", "/usr/lib/llvm-9", "/usr/lib/llvm-10", "/usr/lib/llvm-11", "/usr/lib/llvm-12", "/usr/lib/llvm-13", "/usr/lib/llvm-14", "/usr/lib/", "/usr/lib64/", "C:/Program Files/llvm", "C:/msys64/mingw64"], llvm_compiler_opts: "", dart_root: "/home/dj/just-clean/apps/desktop", extra_headers: "", dart_impl_output_path: TargetOrCommonMap { common: "/home/dj/just-clean/apps/desktop/lib/src/rust/frb_generated.dart", io: "/home/dj/just-clean/apps/desktop/lib/src/rust/frb_generated.io.dart", web: "/home/dj/just-clean/apps/desktop/lib/src/rust/frb_generated.web.dart" }, dart_output_class_name_pack: DartOutputClassNamePack { entrypoint_class_name: "RustLib", api_class_name: "RustLibApi", api_impl_class_name: "RustLibApiImpl", api_impl_platform_class_name: "RustLibApiImplPlatform", wire_class_name: "RustLibWire", wasm_module_name: "RustLibWasmModule" }, default_external_library_loader: GeneratorWireDartDefaultExternalLibraryLoaderInternalConfig { stem: "rust_lib_spacepilot_desktop", io_directory: "../../crates/ffi/target/release/", web_prefix: "pkg/", wasm_bindgen_name: "wasm_bindgen" }, c_symbol_prefix: "frbgen_spacepilot_desktop_" }, rust: GeneratorWireRustInternalConfig { rust_crate_dir: "/home/dj/just-clean/crates/ffi", web_enabled: true, rust_output_path: "/home/dj/just-clean/crates/ffi/src/frb_generated.rs", c_symbol_prefix: "frbgen_spacepilot_desktop_", has_ffigen: false, default_stream_sink_codec: Sse, default_rust_opaque_codec: Moi, rust_preamble: "" }, c: GeneratorWireCInternalConfig { enable: false, rust_crate_dir: "/home/dj/just-clean/crates/ffi", rust_output_path: "/home/dj/just-clean/crates/ffi/src/frb_generated.rs", c_output_path: None, c_symbol_prefix: "frbgen_spacepilot_desktop_" } } }, polisher: PolisherInternalConfig { duplicated_c_output_path: [], dart_format_line_length: 80, dart_format: true, dart_fix: true, rust_format: true, add_mod_to_lib: true, build_runner: true, web_enabled: true, dart_output: "/home/dj/just-clean/apps/desktop/lib/src/rust", dart_root: "/home/dj/just-clean/apps/desktop", rust_crate_dir: "/home/dj/just-clean/crates/ffi", rust_output_path: "/home/dj/just-clean/crates/ffi/src/frb_generated.rs", c_output_path: None, enable_auto_upgrade: true, fvm_install_mode: Normal }, dumper: DumperInternalConfig { dump_contents: [], dump_directory: "/home/dj/just-clean/crates/ffi/target/frb_dump" } }
+[2026-12-01T18:29:03.436Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:26] Guessing toolchain the runner is run into
+[2026-12-01T18:29:03.437Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:367] Checking if "/home/dj/just-clean/apps/desktop/pubspec.yaml" is a workspace root pubspec...
+[2026-12-01T18:29:03.437Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:56] "/home/dj/just-clean/apps/desktop" is not in a workspace
+[2026-12-01T18:29:03.437Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:193] execute command: bin=sh args="-c \"fvm\" \"--version\"" current_dir=None cmd="sh" "-c" "\"fvm\" \"--version\""
+[2026-12-01T18:29:03.439Z INFO /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/fvm.rs:28] Has .fvmrc but no fvm binary installation, thus skip using fvm.
+[2026-12-01T18:29:03.439Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:193] execute command: bin=sh args="-c \"flutter\" \"--version\"" current_dir=None cmd="sh" "-c" "\"flutter\" \"--version\""
+[2026-12-01T18:29:03.930Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:204] command="sh" "-c" "\"flutter\" \"--version\"" stdout=Flutter 3.50.1 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision ae9b586f34 (13 days ago) • 2026-11-18 17:01:07 -0800
+Engine • hash 51379e6df48ea8ee7205623b90fe66491cad8df3 (revision 4d35714800) (14 days ago) • 2026-11-18 01:50:07.000Z
+Tools • Dart 3.14.0 • DevTools 2.61.0
+ stderr=
+[2026-12-01T18:29:03.931Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/cargo_expand/mod.rs:27] run_cargo_expand manifest_dir= rust_crate_dir="/home/dj/just-clean/crates/ffi"
+[2026-12-01T18:29:03.931Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/cargo_expand/real.rs:69] Running cargo expand in '"/home/dj/just-clean/crates/ffi"'
+[2026-12-01T18:29:03.931Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:193] execute command: bin=cargo args="expand --lib --theme=none --ugly" current_dir=Some("/home/dj/just-clean/crates/ffi") cmd=cd "/home/dj/just-clean/crates/ffi" && RUSTFLAGS="--cfg frb_expand" "cargo" "expand" "--lib" "--theme=none" "--ugly"
+[2026-12-01T18:29:04.311Z WARN /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:217] command=cd "/home/dj/just-clean/crates/ffi" && RUSTFLAGS="--cfg frb_expand" "cargo" "expand" "--lib" "--theme=none" "--ugly" stdout=#![feature(prelude_import)]
+extern crate std;
+#[prelude_import]
+use std::prelude::rust_2021::*;
+mod frb_generated {
+    /* AUTO INJECTED BY flutter_rust_bridge. This line may not be accurate, and you can change it according to your needs. */
+
+    #![allow(non_camel_case_types, unused, non_snake_case,
+    clippy::needless_return, clippy::redundant_closure_call,
+    clippy::redundant_closure, clippy::useless_conversion, clippy::unit_arg,
+    clippy::unused_unit, clippy::double_parens, clippy::let_and_return,
+    clippy::too_many_arguments, clippy::match_single_binding,
+    clippy::clone_on_copy, clippy::let_unit_value, clippy::deref_addrof,
+    clippy::explicit_auto_deref, clippy::borrow_deref_ref,
+    clippy::uninlined_format_args, clippy::needless_borrow,
+    mismatched_lifetime_syntaxes)]
+    use flutter_rust_bridge::{Handler, IntoIntoDart};
+    use flutter_rust_bridge::for_generated::{
+        Lockable, transform_result_dco, Lifetimeable,
+    };
+    use flutter_rust_bridge::for_generated::byteorder::{
+        NativeEndian, WriteBytesExt, ReadBytesExt,
+    };
+    #[doc(hidden)]
+    pub(crate) struct FrbWrapper<T>(T);
+    impl<T: Clone> Clone for FrbWrapper<T> {
+        fn clone(&self) -> Self { FrbWrapper(self.0.clone()) }
+    }
+    impl<T: PartialEq> PartialEq for FrbWrapper<T> {
+        fn eq(&self, other: &Self) -> bool { self.0.eq(&other.0) }
+    }
+    impl<T: Eq> Eq for FrbWrapper<T> {}
+    impl<T: std::hash::Hash> std::hash::Hash for FrbWrapper<T> {
+        fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+            self.0.hash(state)
+        }
+    }
+    impl<T> From<T> for FrbWrapper<T> {
+        fn from(t: T) -> Self { FrbWrapper(t) }
+    }
+    use std::collections::HashMap;
+    use std::marker::PhantomData;
+    use std::sync::Arc;
+    pub struct MoiArc<T: ?Sized + MoiArcValue> {
+        object_id: Option<MoiObjectId>,
+        value: Option<Arc<T>>,
+        _phantom: PhantomData<T>,
+    }
+    #[automatically_derived]
+    impl<T: ::core::fmt::Debug + ?Sized + MoiArcValue> ::core::fmt::Debug for
+        MoiArc<T> {
+        #[inline]
+        fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+            ::core::fmt::Formatter::debug_struct_field3_finish(f, "MoiArc",
+                "object_id", &self.object_id, "value", &self.value,
+                "_phantom", &&self._phantom)
+        }
+    }
+    impl<T: ?Sized + MoiArcValue> Drop for MoiArc<T> {
+        fn drop(&mut self) {
+            if let Some(object_id) = self.object_id {
+                Self::decrement_strong_count(object_id);
+            }
+        }
+    }
+    impl<T: ?Sized + MoiArcValue> AsRef<T> for MoiArc<T> {
+        fn as_ref(&self) -> &T { self.value.as_ref().unwrap().as_ref() }
+    }
+    impl<T: ?Sized + MoiArcValue>
+        ::flutter_rust_bridge::for_generated::BaseArc<T> for MoiArc<T> {
+        fn new(value: T) -> Self where T: Sized {
+            let mut pool = T::get_pool().write().unwrap();
+            let object_id = pool.id_generator.next_id();
+            let value = Arc::new(value);
+            let old_value =
+                pool.map.insert(object_id,
+                    MoiArcPoolValue { ref_count: 1, value: value.clone() });
+            if !old_value.is_none() {
+                ::core::panicking::panic("assertion failed: old_value.is_none()")
+            };
+            Self {
+                object_id: Some(object_id),
+                value: Some(value),
+                _phantom: PhantomData,
+            }
+        }
+        fn try_unwrap(mut self) -> Result<T, Self> where T: Sized {
+            let pool = &mut T::get_pool().write().unwrap();
+            if pool.map.get(&self.object_id.unwrap()).unwrap().ref_count == 1
+                {
+                Self::decrement_strong_count_raw(self.object_id.unwrap(),
+                    pool);
+                self.object_id.take().unwrap();
+                Ok(Arc::into_inner(self.value.take().unwrap()).unwrap())
+            } else { Err(self) }
+        }
+        fn into_inner(self) -> Option<T> where T: Sized {
+            self.try_unwrap().ok()
+        }
+        fn into_raw(mut self) -> usize { self.object_id.take().unwrap() }
+    }
+    impl<T: ?Sized + MoiArcValue> Clone for MoiArc<T> {
+        fn clone(&self) -> Self {
+            Self::increment_strong_count(self.object_id.unwrap());
+            Self {
+                object_id: self.object_id,
+                value: self.value.clone(),
+                _phantom: PhantomData,
+            }
+        }
+    }
+    impl<T: ?Sized + MoiArcValue> MoiArc<T> {
+        pub(crate) fn from_raw(raw: usize) -> Self where T: Sized {
+            let map = &T::get_pool().read().unwrap().map;
+            Self {
+                object_id: Some(raw),
+                value: Some(map.get(&raw).unwrap().value.clone()),
+                _phantom: PhantomData,
+            }
+        }
+        pub fn increment_strong_count(raw: usize) {
+            let map = &mut T::get_pool().write().unwrap().map;
+            map.get_mut(&raw).unwrap().ref_count += 1;
+        }
+        pub fn decrement_strong_count(raw: usize) {
+            let mut pool = T::get_pool().write().unwrap();
+            let object = Self::decrement_strong_count_raw(raw, &mut pool);
+            drop(pool);
+            drop(object);
+        }
+        fn decrement_strong_count_raw(raw: usize,
+            pool: &mut MoiArcPoolInner<T>) -> Option<MoiArcPoolValue<T>> {
+            let value = pool.map.get_mut(&raw).unwrap();
+            value.ref_count -= 1;
+            if value.ref_count == 0 { pool.map.remove(&raw) } else { None }
+        }
+    }
+    pub trait MoiArcValue: 'static {
+        fn get_pool()
+        -> &'static MoiArcPool<Self>;
+    }
+    type MoiObjectId = usize;
+    pub type MoiArcPool<T> = std::sync::RwLock<MoiArcPoolInner<T>>;
+    pub struct MoiArcPoolInner<T: ?Sized> {
+        map: HashMap<MoiObjectId, MoiArcPoolValue<T>>,
+        id_generator: IdGenerator,
+    }
+    impl<T: ?Sized> Default for MoiArcPoolInner<T> {
+        fn default() -> Self {
+            Self { map: HashMap::new(), id_generator: Default::default() }
+        }
+    }
+    struct IdGenerator {
+        next_id: MoiObjectId,
+    }
+    impl Default for IdGenerator {
+        fn default() -> Self { Self { next_id: Self::MIN_ID } }
+    }
+    impl IdGenerator {
+        const MIN_ID: MoiObjectId = 1;
+        const MAX_ID: MoiObjectId = 2147483600;
+        fn next_id(&mut self) -> MoiObjectId {
+            let ans = self.next_id;
+            self.next_id =
+                if self.next_id >= Self::MAX_ID {
+                    Self::MIN_ID
+                } else { self.next_id + 1 };
+            ans
+        }
+    }
+    impl<T: ?Sized> MoiArcPoolInner<T> {}
+    struct MoiArcPoolValue<T: ?Sized> {
+        ref_count: i32,
+        value: Arc<T>,
+    }
+    use ::flutter_rust_bridge::for_generated::decode_rust_opaque_nom;
+    fn decode_rust_opaque_moi<T: MoiArcValue + Send + Sync>(ptr: usize)
+        -> RustOpaqueMoi<T> {
+        RustOpaqueMoi::from_arc(MoiArc::<T>::from_raw(ptr))
+    }
+    use ::flutter_rust_bridge::for_generated::StdArc;
+    use ::flutter_rust_bridge::RustOpaqueNom;
+    /// Please refer to `RustOpaque` for doc.
+    pub type RustOpaqueMoi<T> =
+        ::flutter_rust_bridge::for_generated::RustOpaqueBase<T, MoiArc<T>>;
+    /// A wrapper to support [arbitrary Rust types](https://cjycode.com/flutter_rust_bridge/guides/types/arbitrary).
+    pub type RustOpaque<T> = RustOpaqueMoi<T>;
+    use ::flutter_rust_bridge::RustAutoOpaqueNom;
+    /// Please refer to `RustAutoOpaque` for doc.
+    pub type RustAutoOpaqueMoi<T> =
+        ::flutter_rust_bridge::for_generated::RustAutoOpaqueBase<T,
+        MoiArc<::flutter_rust_bridge::for_generated::RustAutoOpaqueInner<T>>>;
+    /// Usually this is unneeded, and just write down arbitrary types.
+    /// However, when you need arbitrary types at places that are not supported yet,
+    /// use `RustOpaqueOpaque<YourArbitraryType>`.
+    pub type RustAutoOpaque<T> = RustAutoOpaqueMoi<T>;
+    pub trait CstDecode<T> {
+        fn cst_decode(self)
+        -> T;
+    }
+    impl<T, S> CstDecode<Option<T>> for *mut S where *mut S: CstDecode<T> {
+        fn cst_decode(self) -> Option<T> {
+            (!self.is_null()).then(|| self.cst_decode())
+        }
+    }
+    pub trait SseDecode {
+        fn sse_decode(deserializer:
+            &mut ::flutter_rust_bridge::for_generated::SseDeserializer)
+        -> Self;
+    }
+    pub trait SseEncode {
+        fn sse_encode(self,
+        serializer: &mut ::flutter_rust_bridge::for_generated::SseSerializer);
+    }
+    fn transform_result_sse<T, E>(raw: Result<T, E>)
+        ->
+            Result<::flutter_rust_bridge::for_generated::Rust2DartMessageSse,
+            ::flutter_rust_bridge::for_generated::Rust2DartMessageSse> where
+        T: SseEncode, E: SseEncode {
+        use ::flutter_rust_bridge::for_generated::{Rust2DartAction, SseCodec};
+        match raw {
+            Ok(raw) =>
+                Ok(SseCodec::encode(Rust2DartAction::Success,
+                        |serializer| { raw.sse_encode(serializer) })),
+            Err(raw) =>
+                Err(SseCodec::encode(Rust2DartAction::Error,
+                        |serializer| { raw.sse_encode(serializer) })),
+        }
+    }
+    pub struct StreamSink<T,
+        Rust2DartCodec: ::flutter_rust_bridge::for_generated::BaseCodec =
+        ::flutter_rust_bridge::for_generated::SseCodec> {
+        base: ::flutter_rust_bridge::for_generated::StreamSinkBase<T,
+        Rust2DartCodec>,
+    }
+    #[automatically_derived]
+    impl<T: ::core::clone::Clone, Rust2DartCodec: ::core::clone::Clone +
+        ::flutter_rust_bridge::for_generated::BaseCodec> ::core::clone::Clone
+        for StreamSink<T, Rust2DartCodec> {
+        #[inline]
+        fn clone(&self) -> StreamSink<T, Rust2DartCodec> {
+            StreamSink { base: ::core::clone::Clone::clone(&self.base) }
+        }
+    }
+    impl<T, Rust2DartCodec: ::flutter_rust_bridge::for_generated::BaseCodec>
+        StreamSink<T, Rust2DartCodec> {
+        pub fn deserialize(raw: String) -> Self {
+            Self {
+                base: ::flutter_rust_bridge::for_generated::StreamSinkBase::deserialize(raw),
+            }
+        }
+    }
+    impl<T> StreamSink<T, ::flutter_rust_bridge::for_generated::DcoCodec> {
+        pub fn add<T2>(&self, value: T)
+            -> Result<(), ::flutter_rust_bridge::Rust2DartSendError> where
+            T: ::flutter_rust_bridge::IntoIntoDart<T2>,
+            T2: ::flutter_rust_bridge::IntoDart {
+            self.add_raw(::flutter_rust_bridge::for_generated::Rust2DartAction::Success,
+                value)
+        }
+        pub fn add_error<TR, T2>(&self, value: TR)
+            -> Result<(), ::flutter_rust_bridge::Rust2DartSendError> where
+            TR: ::flutter_rust_bridge::IntoIntoDart<T2>,
+            T2: ::flutter_rust_bridge::IntoDart {
+            self.add_raw(::flutter_rust_bridge::for_generated::Rust2DartAction::Error,
+                value)
+        }
+        fn add_raw<TR,
+            T2>(&self,
+            action: ::flutter_rust_bridge::for_generated::Rust2DartAction,
+            value: TR)
+            -> Result<(), ::flutter_rust_bridge::Rust2DartSendError> where
+            TR: ::flutter_rust_bridge::IntoIntoDart<T2>,
+            T2: ::flutter_rust_bridge::IntoDart {
+            self.base.add_raw(::flutter_rust_bridge::for_generated::DcoCodec::encode(action,
+                    value.into_into_dart()))
+        }
+    }
+    impl<T> StreamSink<T, ::flutter_rust_bridge::for_generated::SseCodec>
+        where T: SseEncode {
+        pub fn add(&self, value: T)
+            -> Result<(), ::flutter_rust_bridge::Rust2DartSendError> {
+            self.add_raw(::flutter_rust_bridge::for_generated::Rust2DartAction::Success,
+                value)
+        }
+        pub fn add_error<TR: SseEncode>(&self, value: TR)
+            -> Result<(), ::flutter_rust_bridge::Rust2DartSendError> {
+            self.add_raw(::flutter_rust_bridge::for_generated::Rust2DartAction::Error,
+                value)
+        }
+        pub fn add_raw<TR: SseEncode>(&self,
+            action: ::flutter_rust_bridge::for_generated::Rust2DartAction,
+            value: TR)
+            -> Result<(), ::flutter_rust_bridge::Rust2DartSendError> {
+            self.base.add_raw(::flutter_rust_bridge::for_generated::SseCodec::encode(action,
+                    |serializer| value.sse_encode(serializer)))
+        }
+    }
+    impl<T, Rust2DartCodec: ::flutter_rust_bridge::for_generated::BaseCodec>
+        ::flutter_rust_bridge::IntoIntoDart<StreamSink<T, Rust2DartCodec>> for
+        StreamSink<T, Rust2DartCodec> {
+        fn into_into_dart(self) -> StreamSink<T, Rust2DartCodec> {
+            ::core::panicking::panic("internal error: entered unreachable code")
+        }
+    }
+    impl<T, Rust2DartCodec: ::flutter_rust_bridge::for_generated::BaseCodec>
+        ::flutter_rust_bridge::IntoDart for StreamSink<T, Rust2DartCodec> {
+        fn into_dart(self) -> ::flutter_rust_bridge::for_generated::DartAbi {
+            ::core::panicking::panic("internal error: entered unreachable code")
+        }
+    }
+    pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
+    pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 =
+        -291292710;
+    #[allow(missing_copy_implementations)]
+    #[allow(non_camel_case_types)]
+    #[allow(dead_code)]
+    pub struct FLUTTER_RUST_BRIDGE_HANDLER {
+        __private_field: (),
+    }
+    #[doc(hidden)]
+    #[allow(non_upper_case_globals)]
+    pub static FLUTTER_RUST_BRIDGE_HANDLER: FLUTTER_RUST_BRIDGE_HANDLER =
+        FLUTTER_RUST_BRIDGE_HANDLER { __private_field: () };
+    impl ::lazy_static::__Deref for FLUTTER_RUST_BRIDGE_HANDLER {
+        type Target =
+            ::flutter_rust_bridge::DefaultHandler<::flutter_rust_bridge::for_generated::SimpleThreadPool>;
+        fn deref(&self)
+            ->
+                &::flutter_rust_bridge::DefaultHandler<::flutter_rust_bridge::for_generated::SimpleThreadPool> {
+            #[inline(always)]
+            fn __static_ref_initialize()
+                ->
+                    ::flutter_rust_bridge::DefaultHandler<::flutter_rust_bridge::for_generated::SimpleThreadPool> {
+                {
+                    {
+                        match (&FLUTTER_RUST_BRIDGE_CODEGEN_VERSION,
+                                &flutter_rust_bridge::for_generated::FLUTTER_RUST_BRIDGE_RUNTIME_VERSION)
+                            {
+                            (left_val, right_val) => {
+                                if !(*left_val == *right_val) {
+                                    let kind = ::core::panicking::AssertKind::Eq;
+                                    ::core::panicking::assert_failed(kind, &*left_val,
+                                        &*right_val,
+                                        ::core::option::Option::Some(format_args!("Please ensure flutter_rust_bridge\'s codegen ({0}) and runtime ({1}) versions are the same",
+                                                FLUTTER_RUST_BRIDGE_CODEGEN_VERSION,
+                                                flutter_rust_bridge::for_generated::FLUTTER_RUST_BRIDGE_RUNTIME_VERSION)));
+                                }
+                            }
+                        }
+                    };
+                    ::flutter_rust_bridge::DefaultHandler::new_simple(Default::default())
+                }
+            }
+            #[inline(always)]
+            fn __stability()
+                ->
+                    &'static ::flutter_rust_bridge::DefaultHandler<::flutter_rust_bridge::for_generated::SimpleThreadPool> {
+                static LAZY:
+                    ::lazy_static::lazy::Lazy<::flutter_rust_bridge::DefaultHandler<::flutter_rust_bridge::for_generated::SimpleThreadPool>>
+                    =
+                    ::lazy_static::lazy::Lazy::INIT;
+                LAZY.get(__static_ref_initialize)
+            }
+            __stability()
+        }
+    }
+    impl ::lazy_static::LazyStatic for FLUTTER_RUST_BRIDGE_HANDLER {
+        fn initialize(lazy: &Self) { let _ = &**lazy; }
+    }
+    impl SseDecode for i32 {
+        fn sse_decode(deserializer:
+                &mut flutter_rust_bridge::for_generated::SseDeserializer)
+            -> Self {
+            deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+        }
+    }
+    impl SseDecode for bool {
+        fn sse_decode(deserializer:
+                &mut flutter_rust_bridge::for_generated::SseDeserializer)
+            -> Self {
+            deserializer.cursor.read_u8().unwrap() != 0
+        }
+    }
+    fn pde_ffi_dispatcher_primary_impl(func_id: i32,
+        port: flutter_rust_bridge::for_generated::MessagePort,
+        ptr:
+            flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+        rust_vec_len: i32, data_len: i32) {
+        match func_id {
+            _ =>
+                ::core::panicking::panic("internal error: entered unreachable code"),
+        }
+    }
+    fn pde_ffi_dispatcher_sync_impl(func_id: i32,
+        ptr:
+            flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+        rust_vec_len: i32, data_len: i32)
+        -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+        match func_id {
+            _ =>
+                ::core::panicking::panic("internal error: entered unreachable code"),
+        }
+    }
+    impl SseEncode for i32 {
+        fn sse_encode(self,
+            serializer:
+                &mut flutter_rust_bridge::for_generated::SseSerializer) {
+            serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+        }
+    }
+    impl SseEncode for bool {
+        fn sse_encode(self,
+            serializer:
+                &mut flutter_rust_bridge::for_generated::SseSerializer) {
+            serializer.cursor.write_u8(self as _).unwrap();
+        }
+    }
+    mod io {
+        use flutter_rust_bridge::{Handler, IntoIntoDart};
+        use flutter_rust_bridge::for_generated::{
+            Lockable, transform_result_dco, Lifetimeable,
+        };
+        use flutter_rust_bridge::for_generated::byteorder::{
+            NativeEndian, WriteBytesExt, ReadBytesExt,
+        };
+        use super::*;
+        pub trait NewWithNullPtr {
+            fn new_with_null_ptr()
+            -> Self;
+        }
+        impl<T> NewWithNullPtr for *mut T {
+            fn new_with_null_ptr() -> Self { std::ptr::null_mut() }
+        }
+        #[no_mangle]
+        pub extern "C" fn frb_get_rust_content_hash() -> i32 {
+            FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn frb_pde_ffi_dispatcher_primary(func_id: i32,
+            port_: i64, ptr_: *mut u8, rust_vec_len_: i32, data_len_: i32) {
+            pde_ffi_dispatcher_primary_impl(func_id, port_, ptr_,
+                rust_vec_len_, data_len_)
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn frb_pde_ffi_dispatcher_sync(func_id: i32,
+            ptr_: *mut u8, rust_vec_len_: i32, data_len_: i32)
+            -> ::flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+            pde_ffi_dispatcher_sync_impl(func_id, ptr_, rust_vec_len_,
+                data_len_)
+        }
+        #[unsafe(no_mangle)]
+        pub extern "C" fn frb_dart_fn_deliver_output(call_id: i32,
+            ptr_: *mut u8, rust_vec_len_: i32, data_len_: i32) {
+            let message =
+                unsafe {
+                    ::flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_,
+                        rust_vec_len_, data_len_)
+                };
+            FLUTTER_RUST_BRIDGE_HANDLER.dart_fn_handle_output(call_id,
+                message)
+        }
+    }
+    pub use io::*;
+}
+/// SpacePilot AI — FFI 入口。
+///
+/// `frb_generated` 由 flutter_rust_bridge codegen 生成（见 scripts/）。
+pub mod api {
+    //! The flutter_rust_bridge surface. Every type here must stay FFI-friendly
+    //! (plain data, `Result<_, String>`); domain types are mapped, not leaked.
+    use flutter_rust_bridge::frb;
+    #[doc = "frb_encoded(235b66726228295d)"]
+    #[doc = " Disk overview row (maps `storage::DiskInfo`)."]
+    pub struct ApiDiskInfo {
+        pub mount_point: String,
+        pub volume_name: Option<String>,
+        pub filesystem: String,
+        pub total_bytes: u64,
+        pub available_bytes: u64,
+        pub used_bytes: u64,
+        pub platform: String,
+    }
+    #[automatically_derived]
+    impl ::core::fmt::Debug for ApiDiskInfo {
+        #[inline]
+        fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+            let names: &'static _ =
+                &["mount_point", "volume_name", "filesystem", "total_bytes",
+                            "available_bytes", "used_bytes", "platform"];
+            let values: &[&dyn ::core::fmt::Debug] =
+                &[&self.mount_point, &self.volume_name, &self.filesystem,
+                            &self.total_bytes, &self.available_bytes, &self.used_bytes,
+                            &&self.platform];
+            ::core::fmt::Formatter::debug_struct_fields_finish(f,
+                "ApiDiskInfo", names, values)
+        }
+    }
+    #[automatically_derived]
+    impl ::core::clone::Clone for ApiDiskInfo {
+        #[inline]
+        fn clone(&self) -> ApiDiskInfo {
+            ApiDiskInfo {
+                mount_point: ::core::clone::Clone::clone(&self.mount_point),
+                volume_name: ::core::clone::Clone::clone(&self.volume_name),
+                filesystem: ::core::clone::Clone::clone(&self.filesystem),
+                total_bytes: ::core::clone::Clone::clone(&self.total_bytes),
+                available_bytes: ::core::clone::Clone::clone(&self.available_bytes),
+                used_bytes: ::core::clone::Clone::clone(&self.used_bytes),
+                platform: ::core::clone::Clone::clone(&self.platform),
+            }
+        }
+    }
+    impl From<storage::DiskInfo> for ApiDiskInfo {
+        fn from(d: storage::DiskInfo) -> Self {
+            Self {
+                mount_point: d.mount_point,
+                volume_name: d.volume_name,
+                filesystem: d.filesystem,
+                total_bytes: d.total_bytes,
+                available_bytes: d.available_bytes,
+                used_bytes: d.used_bytes,
+                platform: d.platform,
+            }
+        }
+    }
+    /// List mounted disks — the F01 data source shown on the Flutter dashboard.
+    pub fn get_disk_infos() -> Vec<ApiDiskInfo> {
+        storage::get_disk_infos().into_iter().map(ApiDiskInfo::from).collect()
+    }
+    #[doc = "frb_encoded(235b66726228295d)"]
+    #[doc = " Result of opening + migrating the SQLite database."]
+    pub struct ApiDbStatus {
+        pub path: String,
+        pub schema_version: i64,
+        pub tables: i64,
+        pub applied_migrations: Vec<i64>,
+    }
+    #[automatically_derived]
+    impl ::core::fmt::Debug for ApiDbStatus {
+        #[inline]
+        fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
+            ::core::fmt::Formatter::debug_struct_field4_finish(f,
+                "ApiDbStatus", "path", &self.path, "schema_version",
+                &self.schema_version, "tables", &self.tables,
+                "applied_migrations", &&self.applied_migrations)
+        }
+    }
+    #[automatically_derived]
+    impl ::core::clone::Clone for ApiDbStatus {
+        #[inline]
+        fn clone(&self) -> ApiDbStatus {
+            ApiDbStatus {
+                path: ::core::clone::Clone::clone(&self.path),
+                schema_version: ::core::clone::Clone::clone(&self.schema_version),
+                tables: ::core::clone::Clone::clone(&self.tables),
+                applied_migrations: ::core::clone::Clone::clone(&self.applied_migrations),
+            }
+        }
+    }
+    /// Open (creating if needed) the database at `path` and apply migrations.
+    /// Idempotent: re-running on a migrated database applies nothing.
+    pub fn init_database(path: String) -> Result<ApiDbStatus, String> {
+        let conn =
+            database::open(std::path::Path::new(&path)).map_err(|e|
+                        e.to_string())?;
+        let applied = database::migrate(&conn).map_err(|e| e.to_string())?;
+        let version =
+            database::schema_version(&conn).map_err(|e| e.to_string())?;
+        let tables = database::table_count(&conn).map_err(|e| e.to_string())?;
+        Ok(ApiDbStatus {
+                path,
+                schema_version: version,
+                tables: tables as i64,
+                applied_migrations: applied,
+            })
+    }
+}
+ stderr=    Checking ffi v0.1.0 (/home/dj/just-clean/crates/ffi)
+error[E0753]: expected outer doc comment
+ --> crates/ffi/src/lib.rs:2:1
+  |
+2 | //! SpacePilot AI — FFI 入口。
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: inner doc comments like this (starting with `//!` or `/*!`) can only appear before items
+help: you might have meant to write a regular comment
+  |
+2 - //! SpacePilot AI — FFI 入口。
+2 + // SpacePilot AI — FFI 入口。
+  |
+error[E0753]: expected outer doc comment
+ --> crates/ffi/src/lib.rs:3:1
+  |
+3 | //!
+  | ^^^
+  |
+  = note: inner doc comments like this (starting with `//!` or `/*!`) can only appear before items
+help: you might have meant to write a regular comment
+  |
+3 - //!
+3 + //
+  |
+error[E0753]: expected outer doc comment
+ --> crates/ffi/src/lib.rs:4:1
+  |
+4 | //! `frb_generated` 由 flutter_rust_bridge codegen 生成（见 scripts/）。
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+5 |
+6 | pub mod api;
+  | ------------ the inner doc comment doesn't annotate this module
+  |
+help: to annotate the module, change the doc comment from inner to outer style
+  |
+4 - //! `frb_generated` 由 flutter_rust_bridge codegen 生成（见 scripts/）。
+4 + /// `frb_generated` 由 flutter_rust_bridge codegen 生成（见 scripts/）。
+  |
+warning: unexpected `cfg` condition name: `frb_expand`
+ --> crates/ffi/src/api/mod.rs:7:1
+  |
+7 | #[frb]
+  | ^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 34 more
+  = note: using a cfg inside a attribute macro will use the cfgs from the destination crate and not the ones from the defining crate
+  = help: try referring to `frb` crate for guidance on how handle this unexpected cfg
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+  = note: this warning originates in the attribute macro `frb` (in Nightly builds, run with -Z macro-backtrace for more info)
+warning: unexpected `cfg` condition name: `frb_expand`
+  --> crates/ffi/src/api/mod.rs:39:1
+   |
+39 | #[frb]
+   | ^^^^^^
+   |
+   = note: using a cfg inside a attribute macro will use the cfgs from the destination crate and not the ones from the defining crate
+   = help: try referring to `frb` crate for guidance on how handle this unexpected cfg
+   = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+   = note: this warning originates in the attribute macro `frb` (in Nightly builds, run with -Z macro-backtrace for more info)
+For more information about this error, try `rustc --explain E0753`.
+
+
+[2026-12-01T18:29:04.320Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/hir/flat/parser/syn_item/item_struct_or_enum.rs:36] parse_syn_item_struct_or_enum item_ident=Ident { sym: ApiDiskInfo, span: bytes(20057..20068) }
+[2026-12-01T18:29:04.320Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/hir/flat/parser/syn_item/item_struct_or_enum.rs:36] parse_syn_item_struct_or_enum item_ident=Ident { sym: ApiDbStatus, span: bytes(22548..22559) }
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Option < String > ans=Optional(MirTypeOptional { inner: Delegate(String) })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=u64 ans=Primitive(U64)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=u64 ans=Primitive(U64)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=u64 ans=Primitive(U64)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=i64 ans=Primitive(I64)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=i64 ans=Primitive(I64)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=i64 ans=Primitive(I64)
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Vec < i64 > ans=PrimitiveList(MirTypePrimitiveList { primitive: I64, strict_dart_type: true })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/mod.rs:140] parse_function function name: "get_disk_infos"
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/lifetime.rs:36] parse_function_lifetime name=get_disk_infos inputs_lifetimes=[] output_lifetimes=[] ans=ParseFunctionLifetimeOutput { needs_extend_lifetime_per_arg: [] }
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.321Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Vec < ApiDiskInfo > ans=GeneralList(MirTypeGeneralList { inner: StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false }) })
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/mod.rs:140] parse_function function name: "init_database"
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/lifetime.rs:36] parse_function_lifetime name=init_database inputs_lifetimes=[[]] output_lifetimes=[] ans=ParseFunctionLifetimeOutput { needs_extend_lifetime_per_arg: [false] }
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Result < ApiDbStatus , String > ans=RustAutoOpaqueImplicit(MirTypeRustAutoOpaqueImplicit { ownership_mode: Owned, inner: MirTypeRustOpaque { namespace: Namespace { joined_path: "crate::api" }, inner: MirRustOpaqueInner(MirLifetimeAwareType { raw: "flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Result < ApiDbStatus , String >>" }), codec: Moi, dart_api_type: None, brief_name: true }, raw: MirRustAutoOpaqueRaw { string: MirLifetimeAwareType { raw: "Result < ApiDbStatus , String >" }, segments: [NameComponent { ident: "Result", args: [Type::Path { qself: None, path: Path { leading_colon: None, segments: [PathSegment { ident: Ident { sym: ApiDbStatus, span: bytes(23839..23850) }, arguments: PathArguments::None }] } }, Type::Path { qself: None, path: Path { leading_colon: None, segments: [PathSegment { ident: Ident { sym: String, span: bytes(23852..23858) }, arguments: PathArguments::None }] } }] }] }, reason: None, ignore: false })
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.322Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Option < String > ans=Optional(MirTypeOptional { inner: Delegate(String) })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=u64 ans=Primitive(U64)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=u64 ans=Primitive(U64)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=u64 ans=Primitive(U64)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=i64 ans=Primitive(I64)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=i64 ans=Primitive(I64)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=i64 ans=Primitive(I64)
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Vec < i64 > ans=PrimitiveList(MirTypePrimitiveList { primitive: I64, strict_dart_type: true })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/mod.rs:140] parse_function function name: "get_disk_infos"
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/lifetime.rs:36] parse_function_lifetime name=get_disk_infos inputs_lifetimes=[] output_lifetimes=[] ans=ParseFunctionLifetimeOutput { needs_extend_lifetime_per_arg: [] }
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Vec < ApiDiskInfo > ans=GeneralList(MirTypeGeneralList { inner: StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false }) })
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/mod.rs:140] parse_function function name: "init_database"
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/function/real/lifetime.rs:36] parse_function_lifetime name=init_database inputs_lifetimes=[[]] output_lifetimes=[] ans=ParseFunctionLifetimeOutput { needs_extend_lifetime_per_arg: [false] }
+[2026-12-01T18:29:04.323Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.324Z INFO /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/lifetimeable.rs:52] To handle some types, `enable_lifetime: true` may need to be set. Please visit https://fzyzcjy.github.io/flutter_rust_bridge/guides/lifetimes for more details
+[2026-12-01T18:29:04.324Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=Result < ApiDbStatus , String > ans=RustAutoOpaqueImplicit(MirTypeRustAutoOpaqueImplicit { ownership_mode: Owned, inner: MirTypeRustOpaque { namespace: Namespace { joined_path: "crate::api" }, inner: MirRustOpaqueInner(MirLifetimeAwareType { raw: "flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Result < ApiDbStatus , String >>" }), codec: Moi, dart_api_type: None, brief_name: true }, raw: MirRustAutoOpaqueRaw { string: MirLifetimeAwareType { raw: "Result < ApiDbStatus , String >" }, segments: [NameComponent { ident: "Result", args: [Type::Path { qself: None, path: Path { leading_colon: None, segments: [PathSegment { ident: Ident { sym: ApiDbStatus, span: bytes(23839..23850) }, arguments: PathArguments::None }] } }, Type::Path { qself: None, path: Path { leading_colon: None, segments: [PathSegment { ident: Ident { sym: String, span: bytes(23852..23858) }, arguments: PathArguments::None }] } }] }] }, reason: None, ignore: false })
+[2026-12-01T18:29:04.324Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.324Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=String ans=Delegate(String)
+[2026-12-01T18:29:04.324Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDiskInfo ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDiskInfo" }), is_exception: false })
+[2026-12-01T18:29:04.324Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/parser/mir/parser/ty/ty.rs:15] TypeParserWithContext.parse_type ty=ApiDbStatus ans=StructRef(MirTypeStructRef { ident: MirStructIdent(NamespacedName { namespace: Namespace { joined_path: "crate::api" }, name: "ApiDbStatus" }), is_exception: false })
+[2026-12-01T18:29:04.328Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/dart_fix.rs:12] execute dart_fix base_path="/home/dj/just-clean/apps/desktop/lib/src/rust"
+[2026-12-01T18:29:04.328Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:193] execute command: bin=sh args="-c \"dart\" \"fix\" \"--apply\" \".\"" current_dir=Some("/home/dj/just-clean/apps/desktop/lib/src/rust") cmd=cd "/home/dj/just-clean/apps/desktop/lib/src/rust" && "sh" "-c" "\"dart\" \"fix\" \"--apply\" \".\""
+[2026-12-01T18:29:04.837Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:204] command=cd "/home/dj/just-clean/apps/desktop/lib/src/rust" && "sh" "-c" "\"dart\" \"fix\" \"--apply\" \".\"" stdout=Computing fixes in rust...
+Nothing to fix!
+ stderr=
+[2026-12-01T18:29:04.838Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/dart_format.rs:16] execute dart_format base_path="/home/dj/just-clean/apps/desktop/lib/src/rust" line_length=80
+[2026-12-01T18:29:04.838Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:193] execute command: bin=sh args="-c \"dart\" \"format\" \"--line-length\" \"80\" \".\"" current_dir=Some("/home/dj/just-clean/apps/desktop/lib/src/rust") cmd=cd "/home/dj/just-clean/apps/desktop/lib/src/rust" && "sh" "-c" "\"dart\" \"format\" \"--line-length\" \"80\" \".\""
+[2026-12-01T18:29:04.957Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:204] command=cd "/home/dj/just-clean/apps/desktop/lib/src/rust" && "sh" "-c" "\"dart\" \"format\" \"--line-length\" \"80\" \".\"" stdout=Formatted api.dart
+Formatted frb_generated.dart
+Formatted frb_generated.io.dart
+Formatted frb_generated.web.dart
+Formatted 4 files (4 changed) in 0.02 seconds.
+ stderr=
+[2026-12-01T18:29:04.957Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/format_rust.rs:12] execute format_rust paths=["src/frb_generated.rs"]
+[2026-12-01T18:29:04.957Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:193] execute command: bin=sh args="-c \"rustfmt\" \"--edition\" \"2018\" \"src/frb_generated.rs\"" current_dir=Some("/home/dj/just-clean/crates/ffi") cmd=cd "/home/dj/just-clean/crates/ffi" && "sh" "-c" "\"rustfmt\" \"--edition\" \"2018\" \"src/frb_generated.rs\""
+[2026-12-01T18:29:05.135Z WARN /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/commands/command_runner.rs:217] command=cd "/home/dj/just-clean/crates/ffi" && "sh" "-c" "\"rustfmt\" \"--edition\" \"2018\" \"src/frb_generated.rs\"" stdout= stderr=error: 'rustfmt' is not installed for the toolchain 'stable-x86_64-unknown-linux-gnu'.
+help: run `rustup component add rustfmt` to install it
+
+[2026-12-01T18:29:05.136Z WARN /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/codegen/polisher/mod.rs:126] Fail to execute_rust_format, but continue to run.
+Error details: Err(Command execution failed: error: 'rustfmt' is not installed for the toolchain 'stable-x86_64-unknown-linux-gnu'.
+help: run `rustup component add rustfmt` to install it
+)
+[2026-12-01T18:29:05.136Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:26] Guessing toolchain the runner is run into
+[2026-12-01T18:29:05.136Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:367] Checking if "/home/dj/just-clean/apps/desktop/pubspec.yaml" is a workspace root pubspec...
+[2026-12-01T18:29:05.136Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:56] "/home/dj/just-clean/apps/desktop" is not in a workspace
+[2026-12-01T18:29:05.136Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:94] Checking presence of flutter_rust_bridge in dependencies at "/home/dj/just-clean/apps/desktop"
+[2026-12-01T18:29:05.136Z DEBUG /home/dj/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/flutter_rust_bridge_codegen-2.13.0/src/library/utils/dart_repository/dart_repo.rs:144] Checking presence of flutter_rust_bridge locked as 'direct main' at "/home/dj/just-clean/apps/desktop"
