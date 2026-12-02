@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/cleanup_api.dart' show defaultQuarantineDir;
 import '../../data/scan_api.dart' show defaultDbPath, defaultScanRoot;
 import '../../data/settings_api.dart';
+import 'ai_settings_card.dart';
 
 /// 设置页（Sprint 4）：默认扫描目录 / 隔离区目录 / 数据库信息。
 /// AI 相关设置在 Sprint 5 追加。
@@ -143,17 +144,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: 24),
-          // Sprint 5 在此追加 AI 设置区块。
-          Card(
-            key: const Key('settings-ai-placeholder'),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'AI 分析（接入中…）— 本地模型与云端 API 设置在 Sprint 5 提供',
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ),
-          ),
+          // Sprint 5：AI 设置区块。
+          const AiSettingsCard(),
         ],
       ),
     );

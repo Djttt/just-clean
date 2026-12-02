@@ -16,6 +16,8 @@ database = { path = "../core/database" }
 task_manager = { path = "../core/task_manager" }
 analyzer = { path = "../core/analyzer" }
 cleaner = { path = "../core/cleaner" }
+ai_runtime = { path = "../core/ai_runtime" }
+tokio = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true }

@@ -42,9 +42,9 @@ void main() {
     final tmp = Directory.systemTemp.createTempSync('spacepilot-ffi');
     try {
       final first = await initDatabase(path: '${tmp.path}/spacepilot.db');
-      expect(first.schemaVersion, 2);
+      expect(first.schemaVersion, 3);
       expect(first.tables, 15);
-      expect(first.appliedMigrations.map((e) => e.toInt()).toList(), [1, 2]);
+      expect(first.appliedMigrations.map((e) => e.toInt()).toList(), [1, 2, 3]);
 
       final second = await initDatabase(path: '${tmp.path}/spacepilot.db');
       expect(second.appliedMigrations, isEmpty);

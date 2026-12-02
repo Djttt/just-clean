@@ -27,6 +27,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  ApiAgentReply dco_decode_api_agent_reply(dynamic raw);
+
+  @protected
+  ApiAiAnalysis dco_decode_api_ai_analysis(dynamic raw);
+
+  @protected
   ApiAnalysisSummary dco_decode_api_analysis_summary(dynamic raw);
 
   @protected
@@ -66,6 +72,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiFileRow dco_decode_api_file_row(dynamic raw);
 
   @protected
+  ApiModelStatus dco_decode_api_model_status(dynamic raw);
+
+  @protected
   ApiQuarantineItem dco_decode_api_quarantine_item(dynamic raw);
 
   @protected
@@ -87,16 +96,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiTaskSummary dco_decode_box_autoadd_api_task_summary(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<ApiAiAnalysis> dco_decode_list_api_ai_analysis(dynamic raw);
 
   @protected
   List<ApiCategoryStat> dco_decode_list_api_category_stat(dynamic raw);
@@ -149,6 +167,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiTaskSummary? dco_decode_opt_box_autoadd_api_task_summary(dynamic raw);
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
@@ -165,6 +186,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  ApiAgentReply sse_decode_api_agent_reply(SseDeserializer deserializer);
+
+  @protected
+  ApiAiAnalysis sse_decode_api_ai_analysis(SseDeserializer deserializer);
 
   @protected
   ApiAnalysisSummary sse_decode_api_analysis_summary(
@@ -224,6 +251,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiFileRow sse_decode_api_file_row(SseDeserializer deserializer);
 
   @protected
+  ApiModelStatus sse_decode_api_model_status(SseDeserializer deserializer);
+
+  @protected
   ApiQuarantineItem sse_decode_api_quarantine_item(
     SseDeserializer deserializer,
   );
@@ -251,16 +281,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<ApiAiAnalysis> sse_decode_list_api_ai_analysis(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ApiCategoryStat> sse_decode_list_api_category_stat(
@@ -331,6 +372,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
@@ -350,6 +394,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_api_agent_reply(ApiAgentReply self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_api_ai_analysis(ApiAiAnalysis self, SseSerializer serializer);
 
   @protected
   void sse_encode_api_analysis_summary(
@@ -421,6 +471,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_api_file_row(ApiFileRow self, SseSerializer serializer);
 
   @protected
+  void sse_encode_api_model_status(
+    ApiModelStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_api_quarantine_item(
     ApiQuarantineItem self,
     SseSerializer serializer,
@@ -457,6 +513,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
     SseSerializer serializer,
@@ -466,10 +525,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_api_ai_analysis(
+    List<ApiAiAnalysis> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_api_category_stat(
@@ -563,6 +631,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiTaskSummary? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(

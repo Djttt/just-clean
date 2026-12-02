@@ -3,6 +3,7 @@
 //! Schema 位于仓库根 `migrations/`，以 `include_str!` 内嵌，
 //! 版本通过 `PRAGMA user_version` 跟踪；`migrate` 幂等。
 
+pub mod ai_store;
 pub mod analysis_store;
 pub mod cleanup_store;
 pub mod scan_store;
@@ -14,13 +15,16 @@ use rusqlite::Connection;
 use thiserror::Error;
 
 /// Latest schema version this crate can apply.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Migration #1 — full initial schema (Claude.md §5.3).
 pub const MIGRATION_001: &str = include_str!("../../../../migrations/001_initial.sql");
 
 /// Migration #2 — Sprint 2 分析查询索引（只加索引，不动表结构）。
 pub const MIGRATION_002: &str = include_str!("../../../../migrations/002_analysis_indexes.sql");
+
+/// Migration #3 — Sprint 5 AI 分析查询索引。
+pub const MIGRATION_003: &str = include_str!("../../../../migrations/003_ai_indexes.sql");
 
 #[derive(Debug, Error)]
 pub enum DbError {
@@ -73,6 +77,7 @@ pub fn migrate(conn: &Connection) -> Result<Vec<i64>, DbError> {
         let sql = match version {
             1 => MIGRATION_001,
             2 => MIGRATION_002,
+            3 => MIGRATION_003,
             v => {
                 return Err(DbError::Migration(
                     v,
@@ -111,7 +116,7 @@ mod tests {
     fn migrate_from_scratch_creates_full_schema() {
         let conn = open_in_memory().unwrap();
         assert_eq!(schema_version(&conn).unwrap(), 0);
-        assert_eq!(migrate(&conn).unwrap(), vec![1, 2]);
+        assert_eq!(migrate(&conn).unwrap(), vec![1, 2, 3]);
         assert_eq!(schema_version(&conn).unwrap(), SCHEMA_VERSION);
         assert_eq!(table_count(&conn).unwrap(), EXPECTED_TABLES);
     }
@@ -143,7 +148,7 @@ mod tests {
         let path = dir.join("nested").join("spacepilot.db");
         {
             let conn = open(&path).unwrap();
-            assert_eq!(migrate(&conn).unwrap(), vec![1, 2]);
+            assert_eq!(migrate(&conn).unwrap(), vec![1, 2, 3]);
             conn.execute(
                 "INSERT INTO app_settings (key, value, updated_at) VALUES ('ui.theme', 'dark', 1)",
                 [],

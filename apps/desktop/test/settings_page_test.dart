@@ -34,9 +34,9 @@ void main() {
     expect(find.textContaining('已保存'), findsOneWidget);
   });
 
-  testWidgets('ai placeholder card visible (sprint 5 fills it)', (tester) async {
+  testWidgets('AI settings card visible (sprint 5)', (tester) async {
     await pumpApp(tester, location: '/settings');
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('settings-ai-placeholder')), findsOneWidget);
+    expect(find.byKey(const Key('settings-ai-card')), findsOneWidget);
   });
 }

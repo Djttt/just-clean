@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../shared/utils/format.dart';
 import '../../shared/widgets/category_donut.dart';
 import '../../shared/widgets/file_row.dart';
+import '../ai/ai_panel.dart';
 import '../session/session_controller.dart';
 import 'analysis_providers.dart';
 
@@ -158,8 +159,8 @@ class ResultsPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          // Sprint 5 将在此挂载 AI 分析区。
-          const AiResultsSlot(),
+          // Sprint 5：AI 磁盘摘要 + Agent 对话。
+          AiResultsPanel(taskId: taskId),
         ],
       ),
     );
@@ -219,20 +220,5 @@ class _PreviewCard extends StatelessWidget {
   }
 }
 
-/// AI 分析区占位（Sprint 5 替换为真实实现）。
-class AiResultsSlot extends StatelessWidget {
-  const AiResultsSlot({super.key});
+/// AI 分析区已升级为 features/ai/ai_panel.dart 的 AiResultsPanel（Sprint 5）。
 
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          'AI 分析（接入中…）',
-          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-      ),
-    );
-  }
-}

@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spacepilot_desktop/app.dart';
+import 'package:spacepilot_desktop/data/ai_api.dart';
 import 'package:spacepilot_desktop/data/analysis_api.dart';
 import 'package:spacepilot_desktop/data/cleanup_api.dart';
 import 'package:spacepilot_desktop/data/disk_api.dart';
 import 'package:spacepilot_desktop/features/dashboard/providers.dart';
 import 'package:spacepilot_desktop/data/scan_api.dart';
 import 'package:spacepilot_desktop/data/settings_api.dart';
+import 'package:spacepilot_desktop/src/rust/api.dart' as frb;
 import 'package:spacepilot_desktop/src/rust/api.dart';
 
 /// widget 测试共享 fake（不加载原生 cdylib）。
@@ -393,6 +395,100 @@ class FakeCleanupRepository implements CleanupRepository {
   }) async => operations.take(limit).toList();
 }
 
+class FakeAiRepository implements AiRepository {
+  FakeAiRepository({this.failSummary = false, this.cloudStyle = false});
+
+  final bool failSummary;
+
+  /// true 时模拟云端回复（provider=anthropic）。
+  final bool cloudStyle;
+  int summaryCount = 0;
+  int chatCount = 0;
+  String? lastQuestion;
+
+  frb.ApiAiAnalysis _analysis(String target, String id) => frb.ApiAiAnalysis(
+    id: 'a-$target-$id',
+    targetType: target,
+    targetId: id,
+    provider: cloudStyle ? 'anthropic' : 'local_heuristic',
+    modelName: cloudStyle ? 'claude-opus-5-5' : null,
+    category: 'disk_overview',
+    riskLevel: 'low',
+    recommendation: 'review',
+    explanation: cloudStyle
+        ? '视频目录占用最多，建议优先整理。'
+        : '共 5 个文件、约 204 B 字节占用；最大占用类别是 file。（本地分析）',
+    confidence: cloudStyle ? 0.88 : 0.6,
+    createdAt: 1700000000000,
+  );
+
+  @override
+  Future<frb.ApiAiAnalysis> analyzeFile({
+    required String dbPath,
+    required String fileId,
+  }) async => _analysis('file', fileId);
+
+  @override
+  Future<frb.ApiAiAnalysis> diskSummary({
+    required String dbPath,
+    required String taskId,
+  }) async {
+    summaryCount++;
+    if (failSummary) throw Exception('ai down');
+    return _analysis('scan_task', taskId);
+  }
+
+  @override
+  Future<frb.ApiAgentReply> agentChat({
+    required String dbPath,
+    required String taskId,
+    required String question,
+  }) async {
+    chatCount++;
+    lastQuestion = question;
+    if (cloudStyle) {
+      return const frb.ApiAgentReply(
+        text: '缓存目录占空间较多（工具 get_cache_candidates 结果：2 项）',
+        planId: 'plan-x',
+      );
+    }
+    return const frb.ApiAgentReply(
+      text: '云端 AI 未启用：基础扫描、分析与清理不依赖网络。',
+      planId: null,
+    );
+  }
+
+  @override
+  Future<List<frb.ApiAiAnalysis>> listAnalyses({
+    required String dbPath,
+    int limit = 20,
+  }) async => const [];
+
+  @override
+  Future<String> testCloud({required String dbPath}) async {
+    if (failSummary) throw Exception('HTTP 401');
+    return 'pong';
+  }
+
+  @override
+  Future<frb.ApiModelStatus> modelStatus() async => const frb.ApiModelStatus(
+    name: 'file-classifier-mini',
+    version: 'v1',
+    downloaded: false,
+    path: null,
+    sizeBytes: null,
+  );
+
+  @override
+  Future<frb.ApiModelStatus> downloadModel() async => const frb.ApiModelStatus(
+    name: 'file-classifier-mini',
+    version: 'v1',
+    downloaded: true,
+    path: '/home/dj/.spacepilot/models/file-classifier-mini/v1/model.onnx',
+    sizeBytes: 1024,
+  );
+}
+
 class FakeSettingsRepository implements SettingsRepository {
   FakeSettingsRepository([Map<String, String>? initial])
     : store = {...?initial};
@@ -423,6 +519,8 @@ class AppFakes {
     ApiTaskSummary? latestTask,
     bool failAnalysis = false,
     Map<String, String>? settings,
+    bool failAiSummary = false,
+    bool aiCloudStyle = false,
   }) : disk = FakeDiskRepository(disks),
        scan = FakeScanRepository(
          script: scanScript ?? const [],
@@ -430,13 +528,18 @@ class AppFakes {
        ),
        analysis = FakeAnalysisRepository(fail: failAnalysis),
        cleanup = FakeCleanupRepository(),
-       settingsRepo = FakeSettingsRepository(settings);
+       settingsRepo = FakeSettingsRepository(settings),
+       ai = FakeAiRepository(
+         failSummary: failAiSummary,
+         cloudStyle: aiCloudStyle,
+       );
 
   final FakeDiskRepository disk;
   final FakeScanRepository scan;
   final FakeAnalysisRepository analysis;
   final FakeCleanupRepository cleanup;
   final FakeSettingsRepository settingsRepo;
+  final FakeAiRepository ai;
 }
 
 Future<AppFakes> pumpApp(
@@ -447,6 +550,8 @@ Future<AppFakes> pumpApp(
   ApiTaskSummary? latestTask,
   bool failAnalysis = false,
   Map<String, String>? settings,
+  bool failAiSummary = false,
+  bool aiCloudStyle = false,
 }) async {
   final fakes = AppFakes(
     disks: disks,
@@ -454,6 +559,8 @@ Future<AppFakes> pumpApp(
     latestTask: latestTask,
     failAnalysis: failAnalysis,
     settings: settings,
+    failAiSummary: failAiSummary,
+    aiCloudStyle: aiCloudStyle,
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -463,6 +570,7 @@ Future<AppFakes> pumpApp(
         analysisRepositoryProvider.overrideWithValue(fakes.analysis),
         cleanupRepositoryProvider.overrideWithValue(fakes.cleanup),
         settingsRepositoryProvider.overrideWithValue(fakes.settingsRepo),
+        aiRepositoryProvider.overrideWithValue(fakes.ai),
       ],
       child: SpacePilotApp(initialLocation: location),
     ),

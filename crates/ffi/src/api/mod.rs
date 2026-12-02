@@ -582,6 +582,13 @@ pub async fn list_cleanup_operations(
         .collect())
 }
 
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
 // ============ 设置与会话（Sprint 4） ============
 
 /// app_settings 一行。
@@ -641,6 +648,187 @@ pub async fn get_latest_scan_task(db_path: String) -> Result<Option<ApiTaskSumma
     }))
 }
 
+// ============ AI 系统（Sprint 5） ============
+
+/// 一条 AI 分析结果（对应 ai_analyses 行）。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiAiAnalysis {
+    pub id: String,
+    pub target_type: String,
+    pub target_id: String,
+    /// local_heuristic | anthropic | openai
+    pub provider: String,
+    pub model_name: Option<String>,
+    pub category: Option<String>,
+    pub risk_level: Option<String>,
+    pub recommendation: Option<String>,
+    pub explanation: Option<String>,
+    pub confidence: Option<f64>,
+    pub created_at: i64,
+}
+
+fn into_api_analysis(a: ai_runtime::AiAnalysis) -> ApiAiAnalysis {
+    ApiAiAnalysis {
+        id: a.id,
+        target_type: a.target_type,
+        target_id: a.target_id,
+        provider: a.provider,
+        model_name: a.model_name,
+        category: a.category,
+        risk_level: a.risk_level,
+        recommendation: a.recommendation,
+        explanation: a.explanation,
+        confidence: a.confidence,
+        created_at: a.created_at,
+    }
+}
+
+fn into_api_row(r: database::ai_store::AiAnalysisRow) -> ApiAiAnalysis {
+    ApiAiAnalysis {
+        id: r.id,
+        target_type: r.target_type,
+        target_id: r.target_id,
+        provider: r.provider,
+        model_name: r.model_name,
+        category: r.category,
+        risk_level: r.risk_level,
+        recommendation: r.recommendation,
+        explanation: r.explanation,
+        confidence: r.confidence,
+        created_at: r.created_at,
+    }
+}
+
+/// Agent 对话回复。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiAgentReply {
+    pub text: String,
+    pub plan_id: Option<String>,
+}
+
+/// 本地模型状态。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiModelStatus {
+    pub name: String,
+    pub version: String,
+    pub downloaded: bool,
+    pub path: Option<String>,
+    pub size_bytes: Option<i64>,
+}
+
+fn model_status_api() -> ApiModelStatus {
+    let base = ai_runtime::ModelManager::default_base_dir();
+    let m = ai_runtime::DEFAULT_MODEL;
+    let (downloaded, path, size) = match ai_runtime::ModelManager::status(&base, &m) {
+        ai_runtime::ModelStatus::Ready { path, size_bytes } => {
+            (true, Some(path), Some(size_bytes))
+        }
+        ai_runtime::ModelStatus::Corrupt { path } => (false, Some(path), None),
+        ai_runtime::ModelStatus::NotDownloaded => (false, None, None),
+    };
+    ApiModelStatus {
+        name: m.name.to_string(),
+        version: m.version.to_string(),
+        downloaded,
+        path,
+        size_bytes: size,
+    }
+}
+
+/// 分析单个文件：离线走启发式；云端启用时联网分析、失败自动降级。
+pub async fn ai_analyze_file(db_path: String, file_id: String) -> Result<ApiAiAnalysis, String> {
+    let conn = open_conn(&db_path)?;
+    let reply = tokio::task::spawn_blocking(move || {
+        let settings = ai_runtime::load_provider_settings(&conn);
+        let transport = ai_runtime::UreqTransport;
+        ai_runtime::analyze_file(&conn, &file_id, &settings, Some(&transport), now_ms())
+            .map(|a| into_api_analysis(a))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(reply)
+}
+
+/// 磁盘摘要（针对整个扫描任务）。
+pub async fn ai_disk_summary(db_path: String, task_id: String) -> Result<ApiAiAnalysis, String> {
+    let conn = open_conn(&db_path)?;
+    tokio::task::spawn_blocking(move || {
+        let settings = ai_runtime::load_provider_settings(&conn);
+        let transport = ai_runtime::UreqTransport;
+        ai_runtime::disk_summary(&conn, &task_id, &settings, Some(&transport), now_ms())
+            .map(into_api_analysis)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Agent 自然语言对话（只读工具 + create_cleanup_plan）。
+pub async fn agent_chat(
+    db_path: String,
+    task_id: String,
+    question: String,
+) -> Result<ApiAgentReply, String> {
+    let conn = open_conn(&db_path)?;
+    tokio::task::spawn_blocking(move || {
+        let settings = ai_runtime::load_provider_settings(&conn);
+        let transport = ai_runtime::UreqTransport;
+        ai_runtime::chat(&conn, &task_id, &question, &settings, Some(&transport), now_ms())
+            .map(|r| ApiAgentReply {
+                text: r.text,
+                plan_id: r.plan_id,
+            })
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// 最近的分析记录（最近优先）。
+pub async fn ai_list_analyses(
+    db_path: String,
+    limit: Option<i64>,
+) -> Result<Vec<ApiAiAnalysis>, String> {
+    let conn = open_conn(&db_path)?;
+    let rows =
+        database::ai_store::recent_analyses(&conn, limit.unwrap_or(20)).map_err(|e| e.to_string())?;
+    Ok(rows.into_iter().map(into_api_row).collect())
+}
+
+/// 设置页「测试连接」（一次最小请求；错误信息直接面向用户）。
+pub async fn ai_test_cloud(db_path: String) -> Result<String, String> {
+    let conn = open_conn(&db_path)?;
+    tokio::task::spawn_blocking(move || {
+        let settings = ai_runtime::load_provider_settings(&conn);
+        let transport = ai_runtime::UreqTransport;
+        ai_runtime::test_cloud(&settings, &transport).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// 本地模型状态（默认可不下载；基础功能不依赖它）。
+pub async fn ai_model_status() -> Result<ApiModelStatus, String> {
+    Ok(model_status_api())
+}
+
+/// 下载默认本地模型（sha256 校验 + 原子落位）。
+pub async fn ai_download_model() -> Result<ApiModelStatus, String> {
+    tokio::task::spawn_blocking(|| {
+        let base = ai_runtime::ModelManager::default_base_dir();
+        let fetcher = ai_runtime::UreqFetcher;
+        ai_runtime::ModelManager::ensure(&base, &ai_runtime::DEFAULT_MODEL, &fetcher)
+            .map_err(|e| e.to_string())?;
+        Ok(model_status_api())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -659,7 +847,7 @@ mod tests {
 
         let first = init_database(path.clone()).unwrap();
         assert_eq!(first.schema_version, database::SCHEMA_VERSION);
-        assert_eq!(first.applied_migrations, vec![1, 2]);
+        assert_eq!(first.applied_migrations, vec![1, 2, 3]);
         assert_eq!(first.tables, 15);
 
         let second = init_database(path.clone()).unwrap();
@@ -1006,6 +1194,70 @@ mod tests {
         assert_eq!(all[0].key, "scan.default_root");
         assert_eq!(all[1].key, "ui.theme");
         assert_eq!(all[1].value, "light");
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Sprint 5 验收链路（断网/无 key）：分析走本地启发式并落库；
+    /// Agent 对话返回「未启用」提示；模型状态可查。
+    #[tokio::test]
+    async fn ai_api_offline_end_to_end() {
+        use std::time::{Duration, Instant};
+
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join("target")
+            .join(format!("jc-ffi-ai-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let tree = dir.join("tree");
+        std::fs::create_dir_all(tree.join("app/.cache")).unwrap();
+        std::fs::write(tree.join("app/.cache/blob.bin"), vec![b'B'; 200]).unwrap();
+        std::fs::write(tree.join("notes.md"), b"# hi").unwrap();
+        let db = dir.join("spacepilot.db").to_string_lossy().into_owned();
+
+        let id = start_scan(db.clone(), vec![tree.to_string_lossy().into_owned()], None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        loop {
+            let s = get_scan_snapshot(id.clone()).expect("task registered");
+            if task_manager::status::is_terminal(&s.status) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scan stuck: {s:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+
+        let files = get_large_files(db.clone(), id.clone(), None, Some(10), None)
+            .await
+            .unwrap();
+        let blob = files.iter().find(|f| f.name == "blob.bin").unwrap();
+
+        // 无 key（默认设置）→ 本地启发式，provider 明确标注。
+        let a = ai_analyze_file(db.clone(), blob.id.clone()).await.unwrap();
+        assert_eq!(a.provider, "local_heuristic");
+        assert_eq!(a.target_type, "file");
+        assert_eq!(a.target_id, blob.id);
+        assert!(a.explanation.as_deref().unwrap().contains("本地"));
+
+        let summary = ai_disk_summary(db.clone(), id.clone()).await.unwrap();
+        assert_eq!(summary.provider, "local_heuristic");
+        // file_entries 含目录行：root tree + app + app/.cache + 2 文件。
+        assert!(summary.explanation.as_deref().unwrap().contains("共 5 个文件"));
+
+        let listed = ai_list_analyses(db.clone(), None).await.unwrap();
+        assert_eq!(listed.len(), 2);
+        assert!(listed[0].created_at >= listed[1].created_at);
+
+        let reply = agent_chat(db.clone(), id.clone(), "哪里占空间？".into())
+            .await
+            .unwrap();
+        assert!(reply.text.contains("云端 AI 未启用"), "实得 {}", reply.text);
+        assert!(reply.plan_id.is_none());
+
+        let ms = ai_model_status().await.unwrap();
+        assert_eq!(ms.name, "file-classifier-mini");
+
+        // 未知文件 → 明确错误。
+        assert!(ai_analyze_file(db.clone(), "ghost".into()).await.is_err());
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

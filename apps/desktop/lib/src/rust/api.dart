@@ -7,8 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `open_conn`, `to_preview_item`, `to_quarantine_item`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `into_api_analysis`, `into_api_row`, `model_status_api`, `now_ms`, `open_conn`, `to_preview_item`, `to_quarantine_item`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -192,6 +192,130 @@ Future<void> setSetting({
 /// 最近一次 completed 扫描；从未扫描过返回 `None`。
 Future<ApiTaskSummary?> getLatestScanTask({required String dbPath}) =>
     RustLib.instance.api.crateApiGetLatestScanTask(dbPath: dbPath);
+
+/// 分析单个文件：离线走启发式；云端启用时联网分析、失败自动降级。
+Future<ApiAiAnalysis> aiAnalyzeFile({
+  required String dbPath,
+  required String fileId,
+}) =>
+    RustLib.instance.api.crateApiAiAnalyzeFile(dbPath: dbPath, fileId: fileId);
+
+/// 磁盘摘要（针对整个扫描任务）。
+Future<ApiAiAnalysis> aiDiskSummary({
+  required String dbPath,
+  required String taskId,
+}) =>
+    RustLib.instance.api.crateApiAiDiskSummary(dbPath: dbPath, taskId: taskId);
+
+/// Agent 自然语言对话（只读工具 + create_cleanup_plan）。
+Future<ApiAgentReply> agentChat({
+  required String dbPath,
+  required String taskId,
+  required String question,
+}) => RustLib.instance.api.crateApiAgentChat(
+  dbPath: dbPath,
+  taskId: taskId,
+  question: question,
+);
+
+/// 最近的分析记录（最近优先）。
+Future<List<ApiAiAnalysis>> aiListAnalyses({
+  required String dbPath,
+  PlatformInt64? limit,
+}) => RustLib.instance.api.crateApiAiListAnalyses(dbPath: dbPath, limit: limit);
+
+/// 设置页「测试连接」（一次最小请求；错误信息直接面向用户）。
+Future<String> aiTestCloud({required String dbPath}) =>
+    RustLib.instance.api.crateApiAiTestCloud(dbPath: dbPath);
+
+/// 本地模型状态（默认可不下载；基础功能不依赖它）。
+Future<ApiModelStatus> aiModelStatus() =>
+    RustLib.instance.api.crateApiAiModelStatus();
+
+/// 下载默认本地模型（sha256 校验 + 原子落位）。
+Future<ApiModelStatus> aiDownloadModel() =>
+    RustLib.instance.api.crateApiAiDownloadModel();
+
+/// Agent 对话回复。
+class ApiAgentReply {
+  final String text;
+  final String? planId;
+
+  const ApiAgentReply({required this.text, this.planId});
+
+  @override
+  int get hashCode => text.hashCode ^ planId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiAgentReply &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          planId == other.planId;
+}
+
+/// 一条 AI 分析结果（对应 ai_analyses 行）。
+class ApiAiAnalysis {
+  final String id;
+  final String targetType;
+  final String targetId;
+
+  /// local_heuristic | anthropic | openai
+  final String provider;
+  final String? modelName;
+  final String? category;
+  final String? riskLevel;
+  final String? recommendation;
+  final String? explanation;
+  final double? confidence;
+  final PlatformInt64 createdAt;
+
+  const ApiAiAnalysis({
+    required this.id,
+    required this.targetType,
+    required this.targetId,
+    required this.provider,
+    this.modelName,
+    this.category,
+    this.riskLevel,
+    this.recommendation,
+    this.explanation,
+    this.confidence,
+    required this.createdAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      targetType.hashCode ^
+      targetId.hashCode ^
+      provider.hashCode ^
+      modelName.hashCode ^
+      category.hashCode ^
+      riskLevel.hashCode ^
+      recommendation.hashCode ^
+      explanation.hashCode ^
+      confidence.hashCode ^
+      createdAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiAiAnalysis &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          targetType == other.targetType &&
+          targetId == other.targetId &&
+          provider == other.provider &&
+          modelName == other.modelName &&
+          category == other.category &&
+          riskLevel == other.riskLevel &&
+          recommendation == other.recommendation &&
+          explanation == other.explanation &&
+          confidence == other.confidence &&
+          createdAt == other.createdAt;
+}
 
 /// 一次分析的汇总。
 class ApiAnalysisSummary {
@@ -722,6 +846,42 @@ class ApiFileRow {
           fileType == other.fileType &&
           sizeBytes == other.sizeBytes &&
           modifiedAt == other.modifiedAt;
+}
+
+/// 本地模型状态。
+class ApiModelStatus {
+  final String name;
+  final String version;
+  final bool downloaded;
+  final String? path;
+  final PlatformInt64? sizeBytes;
+
+  const ApiModelStatus({
+    required this.name,
+    required this.version,
+    required this.downloaded,
+    this.path,
+    this.sizeBytes,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      version.hashCode ^
+      downloaded.hashCode ^
+      path.hashCode ^
+      sizeBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiModelStatus &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          version == other.version &&
+          downloaded == other.downloaded &&
+          path == other.path &&
+          sizeBytes == other.sizeBytes;
 }
 
 /// 隔离区条目。`status`: quarantined | restored | purged。

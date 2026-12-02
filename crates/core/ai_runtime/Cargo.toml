@@ -2,5 +2,26 @@
 name = "ai_runtime"
 version.workspace = true
 edition.workspace = true
+description = "AI 运行时：隐私过滤 / 启发式 L2 / 模型管理 / 云端双协议 / Agent 工具（Claude.md §4）"
 
 [dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+rusqlite = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+dirs = { workspace = true }
+database = { path = "../database" }
+rules = { path = "../rules" }
+storage = { path = "../storage" }
+cleaner = { path = "../cleaner" }
+ureq = { workspace = true }
+# ONNX Runtime 推理：默认关闭，保持离线/精简构建可用（本地 AI 是可选组件）。
+# tls-native-vendored：openssl 从源码编译，免系统头文件依赖。
+ort = { version = "2.0.0-rc.10", optional = true, features = ["tls-native-vendored"] }
+
+[features]
+default = []
+onnx = ["dep:ort"]
