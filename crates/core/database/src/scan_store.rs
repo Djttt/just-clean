@@ -85,7 +85,7 @@ pub fn insert_files_batch(
             "INSERT INTO file_entries (
                  id, scan_task_id, path, name, extension, mime_type, file_type,
                  size_bytes, created_at, modified_at, accessed_at,
-                 file_id, device_id, is_directory, is_symlink, is_hidden,
+                 device_id, file_id, is_directory, is_symlink, is_hidden,
                  scan_status, created_record_at)
              VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,'indexed',?17)",
         )?;
@@ -265,6 +265,27 @@ mod tests {
             )
             .unwrap();
         assert_eq!(hidden, 0);
+    }
+
+    #[test]
+    fn device_and_file_id_columns_are_not_swapped() {
+        // Sprint 2 抓到过回归：列清单与参数顺序错位导致 dev/ino 互换。
+        let mut conn = open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        insert_scan_task(&conn, "t1", "queued", None, 1).unwrap();
+        let mut r = row("x.dat", "file", 5);
+        r.device_id = Some("DEV-9".into());
+        r.file_id = Some("INO-77".into());
+        insert_files_batch(&mut conn, "t1", &[r], 2).unwrap();
+        let (dev, ino): (String, String) = conn
+            .query_row(
+                "SELECT device_id, file_id FROM file_entries WHERE name='x.dat'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(dev, "DEV-9");
+        assert_eq!(ino, "INO-77");
     }
 
     #[test]

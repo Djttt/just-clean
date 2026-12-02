@@ -17,7 +17,10 @@ String defaultDbPath() {
 /// 扫描任务门面；widget 测试注入 fake，真实实现调用 Rust。
 abstract class ScanRepository {
   /// 启动后台扫描，返回任务 id。
-  Future<String> startScan({required String dbPath, required List<String> roots});
+  Future<String> startScan({
+    required String dbPath,
+    required List<String> roots,
+  });
 
   /// 轮询快照；任务不存在返回 null。
   Future<frb.ApiScanSnapshot?> getSnapshot(String taskId);
@@ -32,8 +35,10 @@ class FrbScanRepository implements ScanRepository {
   const FrbScanRepository();
 
   @override
-  Future<String> startScan({required String dbPath, required List<String> roots}) =>
-      frb.startScan(dbPath: dbPath, roots: roots, maxDepth: null);
+  Future<String> startScan({
+    required String dbPath,
+    required List<String> roots,
+  }) => frb.startScan(dbPath: dbPath, roots: roots, maxDepth: null);
 
   @override
   Future<frb.ApiScanSnapshot?> getSnapshot(String taskId) =>
@@ -67,18 +72,18 @@ enum ScanStatus {
       this == cancelled || this == completed || this == failed;
 
   static ScanStatus parse(String wire) => ScanStatus.values.firstWhere(
-        (s) => s.wire == wire,
-        orElse: () => ScanStatus.failed,
-      );
+    (s) => s.wire == wire,
+    orElse: () => ScanStatus.failed,
+  );
 
   String get labelZh => switch (this) {
-        ScanStatus.idle => '未开始',
-        ScanStatus.queued => '排队中',
-        ScanStatus.running => '扫描中',
-        ScanStatus.paused => '已暂停',
-        ScanStatus.cancelling => '取消中',
-        ScanStatus.cancelled => '已取消',
-        ScanStatus.completed => '已完成',
-        ScanStatus.failed => '失败',
-      };
+    ScanStatus.idle => '未开始',
+    ScanStatus.queued => '排队中',
+    ScanStatus.running => '扫描中',
+    ScanStatus.paused => '已暂停',
+    ScanStatus.cancelling => '取消中',
+    ScanStatus.cancelled => '已取消',
+    ScanStatus.completed => '已完成',
+    ScanStatus.failed => '失败',
+  };
 }

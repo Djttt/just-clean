@@ -25,16 +25,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  ApiAnalysisSummary dco_decode_api_analysis_summary(dynamic raw);
+
+  @protected
+  ApiCategoryStat dco_decode_api_category_stat(dynamic raw);
+
+  @protected
+  ApiCleanupCandidate dco_decode_api_cleanup_candidate(dynamic raw);
+
+  @protected
   ApiDbStatus dco_decode_api_db_status(dynamic raw);
 
   @protected
   ApiDiskInfo dco_decode_api_disk_info(dynamic raw);
 
   @protected
+  ApiDuplicateGroup dco_decode_api_duplicate_group(dynamic raw);
+
+  @protected
+  ApiDuplicateMember dco_decode_api_duplicate_member(dynamic raw);
+
+  @protected
+  ApiFileRow dco_decode_api_file_row(dynamic raw);
+
+  @protected
   ApiScanSnapshot dco_decode_api_scan_snapshot(dynamic raw);
 
   @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
   ApiScanSnapshot dco_decode_box_autoadd_api_scan_snapshot(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
@@ -46,7 +70,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<ApiCategoryStat> dco_decode_list_api_category_stat(dynamic raw);
+
+  @protected
+  List<ApiCleanupCandidate> dco_decode_list_api_cleanup_candidate(dynamic raw);
+
+  @protected
   List<ApiDiskInfo> dco_decode_list_api_disk_info(dynamic raw);
+
+  @protected
+  List<ApiDuplicateGroup> dco_decode_list_api_duplicate_group(dynamic raw);
+
+  @protected
+  List<ApiDuplicateMember> dco_decode_list_api_duplicate_member(dynamic raw);
+
+  @protected
+  List<ApiFileRow> dco_decode_list_api_file_row(dynamic raw);
 
   @protected
   Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
@@ -59,6 +98,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiScanSnapshot? dco_decode_opt_box_autoadd_api_scan_snapshot(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
@@ -76,18 +118,50 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  ApiAnalysisSummary sse_decode_api_analysis_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiCategoryStat sse_decode_api_category_stat(SseDeserializer deserializer);
+
+  @protected
+  ApiCleanupCandidate sse_decode_api_cleanup_candidate(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ApiDbStatus sse_decode_api_db_status(SseDeserializer deserializer);
 
   @protected
   ApiDiskInfo sse_decode_api_disk_info(SseDeserializer deserializer);
 
   @protected
+  ApiDuplicateGroup sse_decode_api_duplicate_group(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiDuplicateMember sse_decode_api_duplicate_member(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiFileRow sse_decode_api_file_row(SseDeserializer deserializer);
+
+  @protected
   ApiScanSnapshot sse_decode_api_scan_snapshot(SseDeserializer deserializer);
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
   ApiScanSnapshot sse_decode_box_autoadd_api_scan_snapshot(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
@@ -99,7 +173,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<ApiCategoryStat> sse_decode_list_api_category_stat(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ApiCleanupCandidate> sse_decode_list_api_cleanup_candidate(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ApiDiskInfo> sse_decode_list_api_disk_info(SseDeserializer deserializer);
+
+  @protected
+  List<ApiDuplicateGroup> sse_decode_list_api_duplicate_group(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ApiDuplicateMember> sse_decode_list_api_duplicate_member(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ApiFileRow> sse_decode_list_api_file_row(SseDeserializer deserializer);
 
   @protected
   Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
@@ -114,6 +211,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiScanSnapshot? sse_decode_opt_box_autoadd_api_scan_snapshot(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
@@ -131,10 +231,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
+  void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
-  void sse_encode_String(String self, SseSerializer serializer);
+  void sse_encode_api_analysis_summary(
+    ApiAnalysisSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_category_stat(
+    ApiCategoryStat self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_cleanup_candidate(
+    ApiCleanupCandidate self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_api_db_status(ApiDbStatus self, SseSerializer serializer);
@@ -143,14 +258,38 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_api_disk_info(ApiDiskInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_api_duplicate_group(
+    ApiDuplicateGroup self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_duplicate_member(
+    ApiDuplicateMember self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_file_row(ApiFileRow self, SseSerializer serializer);
+
+  @protected
   void sse_encode_api_scan_snapshot(
     ApiScanSnapshot self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_api_scan_snapshot(
     ApiScanSnapshot self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
     SseSerializer serializer,
   );
 
@@ -164,8 +303,38 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_api_category_stat(
+    List<ApiCategoryStat> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_cleanup_candidate(
+    List<ApiCleanupCandidate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_api_disk_info(
     List<ApiDiskInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_duplicate_group(
+    List<ApiDuplicateGroup> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_duplicate_member(
+    List<ApiDuplicateMember> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_file_row(
+    List<ApiFileRow> self,
     SseSerializer serializer,
   );
 
@@ -191,6 +360,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
@@ -204,9 +379,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class

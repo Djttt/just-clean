@@ -19,7 +19,9 @@ import 'package:spacepilot_desktop/src/rust/frb_generated.dart';
 void main() {
   final libPath = Platform.environment['SPACEPILOT_FFI_LIB'];
 
-  final skip = libPath == null ? 'set SPACEPILOT_FFI_LIB to run real ffi tests' : false;
+  final skip = libPath == null
+      ? 'set SPACEPILOT_FFI_LIB to run real ffi tests'
+      : false;
 
   setUpAll(() async {
     if (libPath != null) {
@@ -64,8 +66,10 @@ void main() {
       File('${tmp.path}/tree/sub/b.bin').writeAsStringSync('x' * 250);
       File('${tmp.path}/tree/sub/c.jpg').writeAsStringSync('x' * 50);
 
-      final id =
-          await startScan(dbPath: '${tmp.path}/scan.db', roots: ['${tmp.path}/tree']);
+      final id = await startScan(
+        dbPath: '${tmp.path}/scan.db',
+        roots: ['${tmp.path}/tree'],
+      );
       expect(id, isNotEmpty);
 
       ApiScanSnapshot? snap;
@@ -80,8 +84,10 @@ void main() {
       expect(snap?.dirsScanned.toInt(), 2);
 
       // 取消路径：小树立刻完成或取消都算到达终态。
-      final id2 =
-          await startScan(dbPath: '${tmp.path}/scan2.db', roots: ['${tmp.path}/tree']);
+      final id2 = await startScan(
+        dbPath: '${tmp.path}/scan2.db',
+        roots: ['${tmp.path}/tree'],
+      );
       await cancelScan(taskId: id2);
       ApiScanSnapshot? snap2;
       for (var i = 0; i < 400; i++) {

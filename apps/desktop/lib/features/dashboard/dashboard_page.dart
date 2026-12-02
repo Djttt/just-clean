@@ -20,15 +20,17 @@ class DashboardPage extends ConsumerWidget {
             key: const Key('goto-scan-button'),
             icon: const Icon(Icons.play_circle_outline),
             tooltip: '磁盘扫描',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ScanPage()),
-            ),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const ScanPage())),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: Text('磁盘概览',
-                  style: Theme.of(context).textTheme.titleSmall),
+              child: Text(
+                '磁盘概览',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
           ),
         ],

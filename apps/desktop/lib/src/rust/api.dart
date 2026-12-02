@@ -7,7 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `open_conn`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -44,6 +45,211 @@ Future<void> resumeScan({required String taskId}) =>
 /// 取消；最终状态由扫描线程落为 `cancelled`。
 Future<void> cancelScan({required String taskId}) =>
     RustLib.instance.api.crateApiCancelScan(taskId: taskId);
+
+/// 对已完成的扫描跑分析：哈希去重 + 重复组 + 清理候选。
+/// CPU/IO 密集，走后台线程池，UI 侧 await 即可。
+Future<ApiAnalysisSummary> runAnalysis({
+  required String dbPath,
+  required String taskId,
+  PlatformInt64? minDupSize,
+  PlatformInt64? largeThreshold,
+}) => RustLib.instance.api.crateApiRunAnalysis(
+  dbPath: dbPath,
+  taskId: taskId,
+  minDupSize: minDupSize,
+  largeThreshold: largeThreshold,
+);
+
+/// 排序取文件（F05）。`sort_by`: size_desc | size_asc | modified_desc |
+/// modified_asc | name_asc；`min_size_bytes` 默认 0，`limit` 默认 100。
+Future<List<ApiFileRow>> getLargeFiles({
+  required String dbPath,
+  required String taskId,
+  PlatformInt64? minSizeBytes,
+  PlatformInt64? limit,
+  String? sortBy,
+}) => RustLib.instance.api.crateApiGetLargeFiles(
+  dbPath: dbPath,
+  taskId: taskId,
+  minSizeBytes: minSizeBytes,
+  limit: limit,
+  sortBy: sortBy,
+);
+
+/// 按类型分类统计（F05「空间占用分类」）。
+Future<List<ApiCategoryStat>> getCategoryStats({
+  required String dbPath,
+  required String taskId,
+}) => RustLib.instance.api.crateApiGetCategoryStats(
+  dbPath: dbPath,
+  taskId: taskId,
+);
+
+/// 重复组列表（按浪费空间降序）。
+Future<List<ApiDuplicateGroup>> getDuplicateGroups({
+  required String dbPath,
+  required String taskId,
+  PlatformInt64? limit,
+}) => RustLib.instance.api.crateApiGetDuplicateGroups(
+  dbPath: dbPath,
+  taskId: taskId,
+  limit: limit,
+);
+
+/// 清理候选列表（可按 category 过滤）。
+Future<List<ApiCleanupCandidate>> getCleanupCandidates({
+  required String dbPath,
+  required String taskId,
+  String? category,
+  PlatformInt64? limit,
+}) => RustLib.instance.api.crateApiGetCleanupCandidates(
+  dbPath: dbPath,
+  taskId: taskId,
+  category: category,
+  limit: limit,
+);
+
+/// 一次分析的汇总。
+class ApiAnalysisSummary {
+  final PlatformInt64 filesHashed;
+  final PlatformInt64 hashesReused;
+  final PlatformInt64 hashErrors;
+  final PlatformInt64 duplicateGroups;
+  final PlatformInt64 duplicateCopies;
+  final PlatformInt64 wastedBytes;
+  final PlatformInt64 ruleCandidates;
+  final PlatformInt64 duplicateCandidates;
+  final PlatformInt64 largeCandidates;
+  final PlatformInt64 candidatesTotal;
+  final PlatformInt64 candidatesBytes;
+
+  const ApiAnalysisSummary({
+    required this.filesHashed,
+    required this.hashesReused,
+    required this.hashErrors,
+    required this.duplicateGroups,
+    required this.duplicateCopies,
+    required this.wastedBytes,
+    required this.ruleCandidates,
+    required this.duplicateCandidates,
+    required this.largeCandidates,
+    required this.candidatesTotal,
+    required this.candidatesBytes,
+  });
+
+  @override
+  int get hashCode =>
+      filesHashed.hashCode ^
+      hashesReused.hashCode ^
+      hashErrors.hashCode ^
+      duplicateGroups.hashCode ^
+      duplicateCopies.hashCode ^
+      wastedBytes.hashCode ^
+      ruleCandidates.hashCode ^
+      duplicateCandidates.hashCode ^
+      largeCandidates.hashCode ^
+      candidatesTotal.hashCode ^
+      candidatesBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiAnalysisSummary &&
+          runtimeType == other.runtimeType &&
+          filesHashed == other.filesHashed &&
+          hashesReused == other.hashesReused &&
+          hashErrors == other.hashErrors &&
+          duplicateGroups == other.duplicateGroups &&
+          duplicateCopies == other.duplicateCopies &&
+          wastedBytes == other.wastedBytes &&
+          ruleCandidates == other.ruleCandidates &&
+          duplicateCandidates == other.duplicateCandidates &&
+          largeCandidates == other.largeCandidates &&
+          candidatesTotal == other.candidatesTotal &&
+          candidatesBytes == other.candidatesBytes;
+}
+
+/// 分类统计一行。
+class ApiCategoryStat {
+  final String fileType;
+  final PlatformInt64 fileCount;
+  final PlatformInt64 totalBytes;
+
+  const ApiCategoryStat({
+    required this.fileType,
+    required this.fileCount,
+    required this.totalBytes,
+  });
+
+  @override
+  int get hashCode =>
+      fileType.hashCode ^ fileCount.hashCode ^ totalBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCategoryStat &&
+          runtimeType == other.runtimeType &&
+          fileType == other.fileType &&
+          fileCount == other.fileCount &&
+          totalBytes == other.totalBytes;
+}
+
+/// 清理候选（结构化：类别 + 风险 + 建议 + 理由，§F03 输出原则）。
+class ApiCleanupCandidate {
+  final String id;
+  final String fileEntryId;
+  final String path;
+  final String name;
+  final String fileType;
+  final String category;
+  final String riskLevel;
+  final PlatformInt64 estimatedBytes;
+  final String recommendation;
+  final String? reason;
+
+  const ApiCleanupCandidate({
+    required this.id,
+    required this.fileEntryId,
+    required this.path,
+    required this.name,
+    required this.fileType,
+    required this.category,
+    required this.riskLevel,
+    required this.estimatedBytes,
+    required this.recommendation,
+    this.reason,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      fileEntryId.hashCode ^
+      path.hashCode ^
+      name.hashCode ^
+      fileType.hashCode ^
+      category.hashCode ^
+      riskLevel.hashCode ^
+      estimatedBytes.hashCode ^
+      recommendation.hashCode ^
+      reason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCleanupCandidate &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          fileEntryId == other.fileEntryId &&
+          path == other.path &&
+          name == other.name &&
+          fileType == other.fileType &&
+          category == other.category &&
+          riskLevel == other.riskLevel &&
+          estimatedBytes == other.estimatedBytes &&
+          recommendation == other.recommendation &&
+          reason == other.reason;
+}
 
 /// Result of opening + migrating the SQLite database.
 class ApiDbStatus {
@@ -119,6 +325,122 @@ class ApiDiskInfo {
           availableBytes == other.availableBytes &&
           usedBytes == other.usedBytes &&
           platform == other.platform;
+}
+
+/// 重复组（含成员；hash 只带前 12 位，UI 展示够用）。
+class ApiDuplicateGroup {
+  final String id;
+  final String hashPrefix;
+  final PlatformInt64 fileSize;
+  final PlatformInt64 memberCount;
+  final PlatformInt64 totalWastedBytes;
+  final List<ApiDuplicateMember> members;
+
+  const ApiDuplicateGroup({
+    required this.id,
+    required this.hashPrefix,
+    required this.fileSize,
+    required this.memberCount,
+    required this.totalWastedBytes,
+    required this.members,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      hashPrefix.hashCode ^
+      fileSize.hashCode ^
+      memberCount.hashCode ^
+      totalWastedBytes.hashCode ^
+      members.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiDuplicateGroup &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          hashPrefix == other.hashPrefix &&
+          fileSize == other.fileSize &&
+          memberCount == other.memberCount &&
+          totalWastedBytes == other.totalWastedBytes &&
+          members == other.members;
+}
+
+/// 重复组成员。
+class ApiDuplicateMember {
+  final String fileEntryId;
+  final String path;
+  final String name;
+  final bool keepRecommended;
+  final PlatformInt64? modifiedAt;
+
+  const ApiDuplicateMember({
+    required this.fileEntryId,
+    required this.path,
+    required this.name,
+    required this.keepRecommended,
+    this.modifiedAt,
+  });
+
+  @override
+  int get hashCode =>
+      fileEntryId.hashCode ^
+      path.hashCode ^
+      name.hashCode ^
+      keepRecommended.hashCode ^
+      modifiedAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiDuplicateMember &&
+          runtimeType == other.runtimeType &&
+          fileEntryId == other.fileEntryId &&
+          path == other.path &&
+          name == other.name &&
+          keepRecommended == other.keepRecommended &&
+          modifiedAt == other.modifiedAt;
+}
+
+/// 文件行（大文件列表等）。
+class ApiFileRow {
+  final String id;
+  final String path;
+  final String name;
+  final String fileType;
+  final PlatformInt64 sizeBytes;
+  final PlatformInt64? modifiedAt;
+
+  const ApiFileRow({
+    required this.id,
+    required this.path,
+    required this.name,
+    required this.fileType,
+    required this.sizeBytes,
+    this.modifiedAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      path.hashCode ^
+      name.hashCode ^
+      fileType.hashCode ^
+      sizeBytes.hashCode ^
+      modifiedAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiFileRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          path == other.path &&
+          name == other.name &&
+          fileType == other.fileType &&
+          sizeBytes == other.sizeBytes &&
+          modifiedAt == other.modifiedAt;
 }
 
 /// 扫描任务状态快照（UI 轮询用，建议 100–300ms 间隔）。

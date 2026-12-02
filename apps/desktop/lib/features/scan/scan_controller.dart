@@ -7,18 +7,25 @@ import '../../src/rust/api.dart' as frb;
 
 /// 扫描页 UI 状态。
 class ScanUiState {
-  const ScanUiState({this.taskId, this.snapshot, this.error, this.starting = false});
+  const ScanUiState({
+    this.taskId,
+    this.snapshot,
+    this.error,
+    this.starting = false,
+  });
 
   final String? taskId;
   final frb.ApiScanSnapshot? snapshot;
   final String? error;
   final bool starting;
 
-  ScanStatus get status =>
-      starting ? ScanStatus.queued : ScanStatus.parse(snapshot?.status ?? 'idle');
+  ScanStatus get status => starting
+      ? ScanStatus.queued
+      : ScanStatus.parse(snapshot?.status ?? 'idle');
 
   bool get active =>
-      starting || (snapshot != null && !ScanStatus.parse(snapshot!.status).isTerminal);
+      starting ||
+      (snapshot != null && !ScanStatus.parse(snapshot!.status).isTerminal);
 
   ScanUiState copyWith({
     String? taskId,
@@ -26,13 +33,12 @@ class ScanUiState {
     String? error,
     bool? starting,
     bool clearError = false,
-  }) =>
-      ScanUiState(
-        taskId: taskId ?? this.taskId,
-        snapshot: snapshot ?? this.snapshot,
-        error: clearError ? null : (error ?? this.error),
-        starting: starting ?? this.starting,
-      );
+  }) => ScanUiState(
+    taskId: taskId ?? this.taskId,
+    snapshot: snapshot ?? this.snapshot,
+    error: clearError ? null : (error ?? this.error),
+    starting: starting ?? this.starting,
+  );
 }
 
 /// 扫描任务控制器：启动后每 200ms 轮询快照，直到终态（Claude.md §3.3 事件聚合建议）。
@@ -101,8 +107,10 @@ class ScanController extends Notifier<ScanUiState> {
   }
 }
 
-final scanRepositoryProvider =
-    Provider<ScanRepository>((ref) => const FrbScanRepository());
+final scanRepositoryProvider = Provider<ScanRepository>(
+  (ref) => const FrbScanRepository(),
+);
 
-final scanControllerProvider =
-    NotifierProvider<ScanController, ScanUiState>(ScanController.new);
+final scanControllerProvider = NotifierProvider<ScanController, ScanUiState>(
+  ScanController.new,
+);

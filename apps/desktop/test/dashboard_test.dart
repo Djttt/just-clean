@@ -21,25 +21,32 @@ class FakeDiskRepository implements DiskRepository {
       throw UnimplementedError('not needed in dashboard tests');
 }
 
-ApiDiskInfo _disk(String mount, String fs, int totalGiB, int usedGiB, {String? volume}) =>
-    ApiDiskInfo(
-      mountPoint: mount,
-      volumeName: volume,
-      filesystem: fs,
-      totalBytes: BigInt.from(totalGiB) * BigInt.from(1 << 30),
-      availableBytes: BigInt.from(totalGiB - usedGiB) * BigInt.from(1 << 30),
-      usedBytes: BigInt.from(usedGiB) * BigInt.from(1 << 30),
-      platform: 'linux',
-    );
+ApiDiskInfo _disk(
+  String mount,
+  String fs,
+  int totalGiB,
+  int usedGiB, {
+  String? volume,
+}) => ApiDiskInfo(
+  mountPoint: mount,
+  volumeName: volume,
+  filesystem: fs,
+  totalBytes: BigInt.from(totalGiB) * BigInt.from(1 << 30),
+  availableBytes: BigInt.from(totalGiB - usedGiB) * BigInt.from(1 << 30),
+  usedBytes: BigInt.from(usedGiB) * BigInt.from(1 << 30),
+  platform: 'linux',
+);
 
 void main() {
   Future<void> pump(WidgetTester tester, List<ApiDiskInfo> disks) =>
-      tester.pumpWidget(ProviderScope(
-        overrides: [
-          diskRepositoryProvider.overrideWithValue(FakeDiskRepository(disks)),
-        ],
-        child: const MaterialApp(home: DashboardPage()),
-      ));
+      tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            diskRepositoryProvider.overrideWithValue(FakeDiskRepository(disks)),
+          ],
+          child: const MaterialApp(home: DashboardPage()),
+        ),
+      );
 
   testWidgets('lists disks with mount, fs and usage bar', (tester) async {
     await pump(tester, [
@@ -54,7 +61,9 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
   });
 
-  testWidgets('volume-less disk falls back to mount point as title', (tester) async {
+  testWidgets('volume-less disk falls back to mount point as title', (
+    tester,
+  ) async {
     await pump(tester, [_disk('/', 'ext4', 100, 60)]);
     await tester.pumpAndSettle();
     expect(find.text('/'), findsWidgets);
@@ -67,12 +76,16 @@ void main() {
   });
 
   testWidgets('error state is surfaced', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        diskRepositoryProvider.overrideWith((ref) => throw StateError('ffi down')),
-      ],
-      child: const MaterialApp(home: DashboardPage()),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          diskRepositoryProvider.overrideWith(
+            (ref) => throw StateError('ffi down'),
+          ),
+        ],
+        child: const MaterialApp(home: DashboardPage()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('读取磁盘信息失败'), findsOneWidget);
   });

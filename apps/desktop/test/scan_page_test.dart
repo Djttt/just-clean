@@ -19,7 +19,10 @@ class FakeScanRepository implements ScanRepository {
   bool failOnStart = false;
 
   @override
-  Future<String> startScan({required String dbPath, required List<String> roots}) async {
+  Future<String> startScan({
+    required String dbPath,
+    required List<String> roots,
+  }) async {
     if (failOnStart) throw Exception('boom');
     return 'task-1';
   }
@@ -48,17 +51,16 @@ ApiScanSnapshot _snap(
   int bytes = 0,
   int errors = 0,
   String? currentPath,
-}) =>
-    ApiScanSnapshot(
-      taskId: 'task-1',
-      roots: const ['/home/test'],
-      status: status,
-      filesScanned: BigInt.from(files),
-      dirsScanned: BigInt.from(dirs),
-      bytesScanned: BigInt.from(bytes),
-      errorsCount: BigInt.from(errors),
-      currentPath: currentPath,
-    );
+}) => ApiScanSnapshot(
+  taskId: 'task-1',
+  roots: const ['/home/test'],
+  status: status,
+  filesScanned: BigInt.from(files),
+  dirsScanned: BigInt.from(dirs),
+  bytesScanned: BigInt.from(bytes),
+  errorsCount: BigInt.from(errors),
+  currentPath: currentPath,
+);
 
 void main() {
   Future<FakeScanRepository> pumpPage(
@@ -67,25 +69,37 @@ void main() {
     bool failOnStart = false,
   }) async {
     final repo = FakeScanRepository(script)..failOnStart = failOnStart;
-    await tester.pumpWidget(ProviderScope(
-      overrides: [scanRepositoryProvider.overrideWithValue(repo)],
-      child: const MaterialApp(home: ScanPage()),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [scanRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: ScanPage()),
+      ),
+    );
     return repo;
   }
 
-  testWidgets('idle UI: root field prefilled, start button ready', (tester) async {
+  testWidgets('idle UI: root field prefilled, start button ready', (
+    tester,
+  ) async {
     await pumpPage(tester, [_snap('completed')]);
     expect(find.text('未开始'), findsOneWidget);
     expect(find.text('开始扫描'), findsOneWidget);
     // 默认填入用户主目录（非空）。
-    final field = tester.widget<TextField>(find.byKey(const Key('scan-root-field')));
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('scan-root-field')),
+    );
     expect(field.controller!.text, isNotEmpty);
   });
 
   testWidgets('start → polls → completes and stops polling', (tester) async {
     final repo = await pumpPage(tester, [
-      _snap('running', files: 100, dirs: 5, bytes: 2048, currentPath: '/home/test/x'),
+      _snap(
+        'running',
+        files: 100,
+        dirs: 5,
+        bytes: 2048,
+        currentPath: '/home/test/x',
+      ),
       _snap('completed', files: 4200, dirs: 90, bytes: 1 << 30),
     ]);
 

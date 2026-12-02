@@ -10,9 +10,14 @@ crate-type = ["lib", "cdylib", "staticlib"]
 
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
+rusqlite = { workspace = true }
 storage = { path = "../core/storage" }
 database = { path = "../core/database" }
 task_manager = { path = "../core/task_manager" }
+analyzer = { path = "../core/analyzer" }
+
+[dev-dependencies]
+tokio = { workspace = true }
 
 # flutter_rust_bridge 编译期使用 `--cfg frb_expand`
 [lints.rust]

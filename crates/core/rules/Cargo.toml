@@ -2,5 +2,6 @@
 name = "rules"
 version.workspace = true
 edition.workspace = true
+description = "安全规则与清理资格：确定性路径匹配、风险分级 (Sprint 2, Claude.md §8.1)"
 
 [dependencies]

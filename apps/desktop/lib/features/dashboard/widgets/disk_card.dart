@@ -27,8 +27,7 @@ class DiskCard extends StatelessWidget {
                 const Icon(Icons.storage),
                 const SizedBox(width: 8),
                 Expanded(
-                  child:
-                      Text(title, style: theme.textTheme.titleMedium),
+                  child: Text(title, style: theme.textTheme.titleMedium),
                 ),
                 Text('${formatFraction(fraction)} 已用'),
               ],

@@ -2,5 +2,12 @@
 name = "analyzer"
 version.workspace = true
 edition.workspace = true
+description = "文件分析编排：大文件、分类统计、去重入库、清理候选 (Sprint 2, Claude.md §6.2)"
 
 [dependencies]
+database = { path = "../database" }
+duplicate = { path = "../duplicate" }
+rules = { path = "../rules" }
+rusqlite = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }

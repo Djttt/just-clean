@@ -2,5 +2,7 @@
 name = "duplicate"
 version.workspace = true
 edition.workspace = true
+description = "SHA-256 哈希与重复文件分组 (Sprint 2, Claude.md §3.5, §6.2)"
 
 [dependencies]
+sha2 = { workspace = true }
