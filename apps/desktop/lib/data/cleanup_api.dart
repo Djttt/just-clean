@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../src/rust/api.dart' as frb;
 
 /// 默认隔离区：数据库旁边的 `quarantine/` 目录。
@@ -45,6 +47,12 @@ abstract class CleanupRepository {
   Future<frb.ApiQuarantineItem> purgeQuarantine({
     required String dbPath,
     required String itemId,
+  });
+
+  /// 操作日志（最近优先，Sprint 4 清理中心）。
+  Future<List<frb.ApiCleanupOperation>> listOperations({
+    required String dbPath,
+    int limit = 20,
   });
 }
 
@@ -96,4 +104,14 @@ class FrbCleanupRepository implements CleanupRepository {
     required String dbPath,
     required String itemId,
   }) => frb.purgeQuarantine(dbPath: dbPath, itemId: itemId);
+
+  @override
+  Future<List<frb.ApiCleanupOperation>> listOperations({
+    required String dbPath,
+    int limit = 20,
+  }) => frb.listCleanupOperations(dbPath: dbPath, limit: limit);
 }
+
+final cleanupRepositoryProvider = Provider<CleanupRepository>(
+  (ref) => const FrbCleanupRepository(),
+);

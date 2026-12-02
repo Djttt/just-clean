@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/scan_api.dart';
 import '../../src/rust/api.dart' as frb;
+import '../session/session_controller.dart';
 
 /// 扫描页 UI 状态。
 class ScanUiState {
@@ -98,6 +99,8 @@ class ScanController extends Notifier<ScanUiState> {
       if (ScanStatus.parse(snap.status).isTerminal) {
         _poll?.cancel();
         _poll = null;
+        // 让首页「上次扫描」立刻可见。
+        ref.invalidate(latestTaskProvider);
       }
     } catch (e) {
       _poll?.cancel();
@@ -106,10 +109,6 @@ class ScanController extends Notifier<ScanUiState> {
     }
   }
 }
-
-final scanRepositoryProvider = Provider<ScanRepository>(
-  (ref) => const FrbScanRepository(),
-);
 
 final scanControllerProvider = NotifierProvider<ScanController, ScanUiState>(
   ScanController.new,

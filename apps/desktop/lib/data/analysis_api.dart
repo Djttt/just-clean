@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../src/rust/api.dart' as frb;
 
 /// 文件分析门面（Sprint 2）；widget 测试注入 fake，真实实现走 frb。
@@ -12,6 +14,7 @@ abstract class AnalysisRepository {
   Future<List<frb.ApiFileRow>> getLargeFiles({
     required String dbPath,
     required String taskId,
+    int minSizeBytes,
     int limit,
     String sortBy,
   });
@@ -52,11 +55,13 @@ class FrbAnalysisRepository implements AnalysisRepository {
   Future<List<frb.ApiFileRow>> getLargeFiles({
     required String dbPath,
     required String taskId,
+    int minSizeBytes = 0,
     int limit = 100,
     String sortBy = 'size_desc',
   }) => frb.getLargeFiles(
     dbPath: dbPath,
     taskId: taskId,
+    minSizeBytes: minSizeBytes,
     limit: limit,
     sortBy: sortBy,
   );
@@ -87,3 +92,7 @@ class FrbAnalysisRepository implements AnalysisRepository {
     limit: limit,
   );
 }
+
+final analysisRepositoryProvider = Provider<AnalysisRepository>(
+  (ref) => const FrbAnalysisRepository(),
+);

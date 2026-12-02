@@ -16,4 +16,9 @@ void main() {
     expect(formatFraction(0.423), '42%');
     expect(formatFraction(1.0), '100%');
   });
+
+  test('formatDateTime renders local wall clock', () {
+    final ms = DateTime(2026, 12, 2, 21, 5).millisecondsSinceEpoch;
+    expect(formatDateTime(ms), '2026-12-02 21:05');
+  });
 }

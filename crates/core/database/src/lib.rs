@@ -6,6 +6,7 @@
 pub mod analysis_store;
 pub mod cleanup_store;
 pub mod scan_store;
+pub mod settings_store;
 
 use std::path::Path;
 

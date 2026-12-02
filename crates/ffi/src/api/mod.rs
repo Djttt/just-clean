@@ -582,6 +582,65 @@ pub async fn list_cleanup_operations(
         .collect())
 }
 
+// ============ 设置与会话（Sprint 4） ============
+
+/// app_settings 一行。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiSetting {
+    pub key: String,
+    pub value: String,
+}
+
+/// 最近完成扫描的摘要（冷启动恢复「上次扫描」会话）。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiTaskSummary {
+    pub task_id: String,
+    pub status: String,
+    pub files_scanned: i64,
+    pub bytes_scanned: i64,
+    pub errors_count: i64,
+    pub completed_at: Option<i64>,
+}
+
+/// 全部设置（按 key 排序）。
+pub async fn get_settings(db_path: String) -> Result<Vec<ApiSetting>, String> {
+    let conn = open_conn(&db_path)?;
+    let rows = database::settings_store::all_settings(&conn).map_err(|e| e.to_string())?;
+    Ok(rows
+        .into_iter()
+        .map(|r| ApiSetting {
+            key: r.key,
+            value: r.value,
+        })
+        .collect())
+}
+
+/// 写入设置（UPSERT）；设置页「改动即存」。
+pub async fn set_setting(db_path: String, key: String, value: String) -> Result<(), String> {
+    let conn = open_conn(&db_path)?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    database::settings_store::set_setting(&conn, &key, &value, now).map_err(|e| e.to_string())
+}
+
+/// 最近一次 completed 扫描；从未扫描过返回 `None`。
+pub async fn get_latest_scan_task(db_path: String) -> Result<Option<ApiTaskSummary>, String> {
+    let conn = open_conn(&db_path)?;
+    let row = database::scan_store::latest_completed_task(&conn).map_err(|e| e.to_string())?;
+    Ok(row.map(|r| ApiTaskSummary {
+        task_id: r.id,
+        status: r.status,
+        files_scanned: r.files_scanned,
+        bytes_scanned: r.bytes_scanned,
+        errors_count: r.errors_count,
+        completed_at: r.completed_at,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -891,6 +950,62 @@ mod tests {
         assert_eq!(ops[0].status, "completed");
         assert_eq!(ops[0].operation_type, "quarantine");
         assert_eq!(ops[0].actual_bytes, 1900);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Sprint 4 会话/设置链路：空库无任务 → 扫描完成可恢复 + 设置 UPSERT。
+    #[tokio::test]
+    async fn settings_and_latest_task_api() {
+        use std::time::{Duration, Instant};
+
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join("target")
+            .join(format!("jc-ffi-s4-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let tree = dir.join("tree");
+        std::fs::create_dir_all(&tree).unwrap();
+        std::fs::write(tree.join("a.txt"), vec![b'x'; 40]).unwrap();
+        std::fs::write(tree.join("b.bin"), vec![b'y'; 60]).unwrap();
+        let db = dir.join("spacepilot.db").to_string_lossy().into_owned();
+
+        assert!(get_latest_scan_task(db.clone()).await.unwrap().is_none());
+
+        let id = start_scan(db.clone(), vec![tree.to_string_lossy().into_owned()], None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        loop {
+            let s = get_scan_snapshot(id.clone()).expect("task registered");
+            if task_manager::status::is_terminal(&s.status) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scan stuck: {s:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+
+        let latest = get_latest_scan_task(db.clone())
+            .await
+            .unwrap()
+            .expect("completed task");
+        assert_eq!(latest.task_id, id);
+        assert_eq!(latest.status, "completed");
+        assert_eq!(latest.files_scanned, 2);
+        assert_eq!(latest.bytes_scanned, 100);
+
+        set_setting(db.clone(), "scan.default_root".into(), "/home/test".into())
+            .await
+            .unwrap();
+        set_setting(db.clone(), "ui.theme".into(), "dark".into())
+            .await
+            .unwrap();
+        set_setting(db.clone(), "ui.theme".into(), "light".into())
+            .await
+            .unwrap(); // UPSERT 不重复。
+        let all = get_settings(db.clone()).await.unwrap();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].key, "scan.default_root");
+        assert_eq!(all[1].key, "ui.theme");
+        assert_eq!(all[1].value, "light");
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

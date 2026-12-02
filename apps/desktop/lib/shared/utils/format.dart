@@ -13,3 +13,11 @@ String formatBytes(int bytes, {int fractionDigits = 1}) {
 
 /// 0.0–1.0 的比例 → "42%"。
 String formatFraction(double fraction) => '${(fraction * 100).round()}%';
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// 毫秒时间戳 → `2026-12-02 21:05`（本地时区）。
+String formatDateTime(int millisecondsSinceEpoch) {
+  final dt = DateTime.fromMillisecondsSinceEpoch(millisecondsSinceEpoch);
+  return '${dt.year}-${_two(dt.month)}-${_two(dt.day)} ${_two(dt.hour)}:${_two(dt.minute)}';
+}

@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `open_conn`, `to_preview_item`, `to_quarantine_item`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -173,6 +173,25 @@ Future<List<ApiCleanupOperation>> listCleanupOperations({
   dbPath: dbPath,
   limit: limit,
 );
+
+/// 全部设置（按 key 排序）。
+Future<List<ApiSetting>> getSettings({required String dbPath}) =>
+    RustLib.instance.api.crateApiGetSettings(dbPath: dbPath);
+
+/// 写入设置（UPSERT）；设置页「改动即存」。
+Future<void> setSetting({
+  required String dbPath,
+  required String key,
+  required String value,
+}) => RustLib.instance.api.crateApiSetSetting(
+  dbPath: dbPath,
+  key: key,
+  value: value,
+);
+
+/// 最近一次 completed 扫描；从未扫描过返回 `None`。
+Future<ApiTaskSummary?> getLatestScanTask({required String dbPath}) =>
+    RustLib.instance.api.crateApiGetLatestScanTask(dbPath: dbPath);
 
 /// 一次分析的汇总。
 class ApiAnalysisSummary {
@@ -803,4 +822,63 @@ class ApiScanSnapshot {
           bytesScanned == other.bytesScanned &&
           errorsCount == other.errorsCount &&
           currentPath == other.currentPath;
+}
+
+/// app_settings 一行。
+class ApiSetting {
+  final String key;
+  final String value;
+
+  const ApiSetting({required this.key, required this.value});
+
+  @override
+  int get hashCode => key.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiSetting &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          value == other.value;
+}
+
+/// 最近完成扫描的摘要（冷启动恢复「上次扫描」会话）。
+class ApiTaskSummary {
+  final String taskId;
+  final String status;
+  final PlatformInt64 filesScanned;
+  final PlatformInt64 bytesScanned;
+  final PlatformInt64 errorsCount;
+  final PlatformInt64? completedAt;
+
+  const ApiTaskSummary({
+    required this.taskId,
+    required this.status,
+    required this.filesScanned,
+    required this.bytesScanned,
+    required this.errorsCount,
+    this.completedAt,
+  });
+
+  @override
+  int get hashCode =>
+      taskId.hashCode ^
+      status.hashCode ^
+      filesScanned.hashCode ^
+      bytesScanned.hashCode ^
+      errorsCount.hashCode ^
+      completedAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiTaskSummary &&
+          runtimeType == other.runtimeType &&
+          taskId == other.taskId &&
+          status == other.status &&
+          filesScanned == other.filesScanned &&
+          bytesScanned == other.bytesScanned &&
+          errorsCount == other.errorsCount &&
+          completedAt == other.completedAt;
 }

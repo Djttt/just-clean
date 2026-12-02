@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../src/rust/api.dart' as frb;
 
 /// 默认授权扫描目录 = 用户主目录（Sprint 1 验收：扫描用户授权目录）。
@@ -25,6 +27,9 @@ abstract class ScanRepository {
   /// 轮询快照；任务不存在返回 null。
   Future<frb.ApiScanSnapshot?> getSnapshot(String taskId);
 
+  /// 最近一次 completed 扫描（冷启动恢复会话，Sprint 4）。
+  Future<frb.ApiTaskSummary?> getLatestScanTask({required String dbPath});
+
   Future<void> pauseScan(String taskId);
   Future<void> resumeScan(String taskId);
   Future<void> cancelScan(String taskId);
@@ -45,6 +50,10 @@ class FrbScanRepository implements ScanRepository {
       frb.getScanSnapshot(taskId: taskId);
 
   @override
+  Future<frb.ApiTaskSummary?> getLatestScanTask({required String dbPath}) =>
+      frb.getLatestScanTask(dbPath: dbPath);
+
+  @override
   Future<void> pauseScan(String taskId) => frb.pauseScan(taskId: taskId);
 
   @override
@@ -53,6 +62,10 @@ class FrbScanRepository implements ScanRepository {
   @override
   Future<void> cancelScan(String taskId) => frb.cancelScan(taskId: taskId);
 }
+
+final scanRepositoryProvider = Provider<ScanRepository>(
+  (ref) => const FrbScanRepository(),
+);
 
 /// 与 Rust `task_manager::status` 对齐的任务状态。
 enum ScanStatus {

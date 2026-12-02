@@ -173,6 +173,39 @@ pub fn fetch_scan_task(conn: &Connection, id: &str) -> rusqlite::Result<Option<S
     rows.next().transpose()
 }
 
+/// 最近一次 `completed` 任务（首页/各页冷启动恢复会话用，Sprint 4）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompletedTaskRow {
+    pub id: String,
+    pub status: String,
+    pub files_scanned: i64,
+    pub bytes_scanned: i64,
+    pub errors_count: i64,
+    pub completed_at: Option<i64>,
+}
+
+/// 查最近完成的扫描任务；没有则 `None`。
+pub fn latest_completed_task(
+    conn: &Connection,
+) -> rusqlite::Result<Option<CompletedTaskRow>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, status, files_scanned, bytes_scanned, errors_count, completed_at
+         FROM scan_tasks WHERE status = 'completed'
+         ORDER BY completed_at DESC, created_at DESC LIMIT 1",
+    )?;
+    let mut rows = stmt.query_map([], |r| {
+        Ok(CompletedTaskRow {
+            id: r.get(0)?,
+            status: r.get(1)?,
+            files_scanned: r.get(2)?,
+            bytes_scanned: r.get(3)?,
+            errors_count: r.get(4)?,
+            completed_at: r.get(5)?,
+        })
+    })?;
+    rows.next().transpose()
+}
+
 /// 该任务已入库的文件行数。
 pub fn count_file_entries(conn: &Connection, scan_task_id: &str) -> rusqlite::Result<i64> {
     conn.query_row(
@@ -295,5 +328,32 @@ mod tests {
         // 没有 scan_tasks 行 → file_entries 外键约束应拒绝。
         let res = insert_files_batch(&mut conn, "ghost-task", &[row("a", "file", 1)], 1);
         assert!(res.is_err());
+    }
+
+    #[test]
+    fn latest_completed_task_picks_newest_completed() {
+        let conn = open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+
+        // 空库 → None。
+        assert_eq!(latest_completed_task(&conn).unwrap(), None);
+
+        // 只有 running 任务 → 仍 None（不能把进行中当上次结果）。
+        insert_scan_task(&conn, "t-run", "running", Some(10), 10).unwrap();
+        assert_eq!(latest_completed_task(&conn).unwrap(), None);
+
+        insert_scan_task(&conn, "t-old", "queued", Some(1), 1).unwrap();
+        finish_scan_task(&conn, "t-old", "completed", 5, 50, 0, 5).unwrap();
+        insert_scan_task(&conn, "t-new", "queued", Some(2), 2).unwrap();
+        finish_scan_task(&conn, "t-new", "completed", 9, 90, 1, 9).unwrap();
+        // 取消的更晚任务不抢位。
+        insert_scan_task(&conn, "t-cancel", "queued", Some(3), 3).unwrap();
+        finish_scan_task(&conn, "t-cancel", "cancelled", 1, 1, 0, 99).unwrap();
+
+        let latest = latest_completed_task(&conn).unwrap().unwrap();
+        assert_eq!(latest.id, "t-new");
+        assert_eq!(latest.files_scanned, 9);
+        assert_eq!(latest.bytes_scanned, 90);
+        assert_eq!(latest.completed_at, Some(9));
     }
 }
