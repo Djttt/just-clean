@@ -4,6 +4,7 @@
 //! 版本通过 `PRAGMA user_version` 跟踪；`migrate` 幂等。
 
 pub mod analysis_store;
+pub mod cleanup_store;
 pub mod scan_store;
 
 use std::path::Path;

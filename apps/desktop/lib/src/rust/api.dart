@@ -7,8 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `open_conn`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `open_conn`, `to_preview_item`, `to_quarantine_item`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -106,6 +106,71 @@ Future<List<ApiCleanupCandidate>> getCleanupCandidates({
   dbPath: dbPath,
   taskId: taskId,
   category: category,
+  limit: limit,
+);
+
+/// 生成清理计划预览（只读）；UI 据此弹「确认清理」对话框。
+Future<ApiCleanupPreview> previewCleanup({
+  required String dbPath,
+  required String taskId,
+  required List<String> candidateIds,
+}) => RustLib.instance.api.crateApiPreviewCleanup(
+  dbPath: dbPath,
+  taskId: taskId,
+  candidateIds: candidateIds,
+);
+
+/// 执行清理（移入隔离区）。`confirm` 必须来自用户确认弹窗；
+/// `quarantine_dir` = 隔离区根目录（默认放数据库旁，见 Dart 端）。
+Future<ApiCleanupExecution> executeCleanup({
+  required String dbPath,
+  required String taskId,
+  required List<String> candidateIds,
+  required String quarantineDir,
+  required bool confirm,
+}) => RustLib.instance.api.crateApiExecuteCleanup(
+  dbPath: dbPath,
+  taskId: taskId,
+  candidateIds: candidateIds,
+  quarantineDir: quarantineDir,
+  confirm: confirm,
+);
+
+/// 隔离区列表（`status` 过滤，如 "quarantined"；空 = 全部）。
+Future<List<ApiQuarantineItem>> listQuarantine({
+  required String dbPath,
+  String? status,
+  PlatformInt64? limit,
+}) => RustLib.instance.api.crateApiListQuarantine(
+  dbPath: dbPath,
+  status: status,
+  limit: limit,
+);
+
+/// 从隔离区恢复文件（哈希校验 + 不覆盖原位置文件）。
+Future<ApiQuarantineItem> restoreQuarantine({
+  required String dbPath,
+  required String itemId,
+}) => RustLib.instance.api.crateApiRestoreQuarantine(
+  dbPath: dbPath,
+  itemId: itemId,
+);
+
+/// 彻底删除隔离文件（用户明确操作）。
+Future<ApiQuarantineItem> purgeQuarantine({
+  required String dbPath,
+  required String itemId,
+}) => RustLib.instance.api.crateApiPurgeQuarantine(
+  dbPath: dbPath,
+  itemId: itemId,
+);
+
+/// 操作日志（最近优先）。
+Future<List<ApiCleanupOperation>> listCleanupOperations({
+  required String dbPath,
+  PlatformInt64? limit,
+}) => RustLib.instance.api.crateApiListCleanupOperations(
+  dbPath: dbPath,
   limit: limit,
 );
 
@@ -249,6 +314,203 @@ class ApiCleanupCandidate {
           estimatedBytes == other.estimatedBytes &&
           recommendation == other.recommendation &&
           reason == other.reason;
+}
+
+/// 一次清理执行的结果。`status`: completed | partial | failed。
+class ApiCleanupExecution {
+  final String planId;
+  final String operationId;
+  final String status;
+  final PlatformInt64 quarantinedCount;
+  final PlatformInt64 failedCount;
+  final PlatformInt64 actualBytes;
+  final List<ApiCleanupFailure> failures;
+
+  const ApiCleanupExecution({
+    required this.planId,
+    required this.operationId,
+    required this.status,
+    required this.quarantinedCount,
+    required this.failedCount,
+    required this.actualBytes,
+    required this.failures,
+  });
+
+  @override
+  int get hashCode =>
+      planId.hashCode ^
+      operationId.hashCode ^
+      status.hashCode ^
+      quarantinedCount.hashCode ^
+      failedCount.hashCode ^
+      actualBytes.hashCode ^
+      failures.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCleanupExecution &&
+          runtimeType == other.runtimeType &&
+          planId == other.planId &&
+          operationId == other.operationId &&
+          status == other.status &&
+          quarantinedCount == other.quarantinedCount &&
+          failedCount == other.failedCount &&
+          actualBytes == other.actualBytes &&
+          failures == other.failures;
+}
+
+/// 单项执行失败。
+class ApiCleanupFailure {
+  final String candidateId;
+  final String path;
+  final String error;
+
+  const ApiCleanupFailure({
+    required this.candidateId,
+    required this.path,
+    required this.error,
+  });
+
+  @override
+  int get hashCode => candidateId.hashCode ^ path.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCleanupFailure &&
+          runtimeType == other.runtimeType &&
+          candidateId == other.candidateId &&
+          path == other.path &&
+          error == other.error;
+}
+
+/// 操作日志行。
+class ApiCleanupOperation {
+  final String id;
+  final String planId;
+  final String status;
+  final String operationType;
+  final PlatformInt64 requestedBytes;
+  final PlatformInt64 actualBytes;
+  final String? errorMessage;
+  final PlatformInt64? startedAt;
+  final PlatformInt64? completedAt;
+
+  const ApiCleanupOperation({
+    required this.id,
+    required this.planId,
+    required this.status,
+    required this.operationType,
+    required this.requestedBytes,
+    required this.actualBytes,
+    this.errorMessage,
+    this.startedAt,
+    this.completedAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      planId.hashCode ^
+      status.hashCode ^
+      operationType.hashCode ^
+      requestedBytes.hashCode ^
+      actualBytes.hashCode ^
+      errorMessage.hashCode ^
+      startedAt.hashCode ^
+      completedAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCleanupOperation &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          planId == other.planId &&
+          status == other.status &&
+          operationType == other.operationType &&
+          requestedBytes == other.requestedBytes &&
+          actualBytes == other.actualBytes &&
+          errorMessage == other.errorMessage &&
+          startedAt == other.startedAt &&
+          completedAt == other.completedAt;
+}
+
+/// 清理计划预览（UI 确认弹窗的数据源）。
+class ApiCleanupPreview {
+  final List<ApiCleanupPreviewItem> items;
+  final PlatformInt64 includedCount;
+  final PlatformInt64 rejectedCount;
+  final PlatformInt64 estimatedBytes;
+
+  const ApiCleanupPreview({
+    required this.items,
+    required this.includedCount,
+    required this.rejectedCount,
+    required this.estimatedBytes,
+  });
+
+  @override
+  int get hashCode =>
+      items.hashCode ^
+      includedCount.hashCode ^
+      rejectedCount.hashCode ^
+      estimatedBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCleanupPreview &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          includedCount == other.includedCount &&
+          rejectedCount == other.rejectedCount &&
+          estimatedBytes == other.estimatedBytes;
+}
+
+/// 清理计划预览条目：`include = false` 时 `reject_reason` 说明原因。
+class ApiCleanupPreviewItem {
+  final String candidateId;
+  final String path;
+  final String name;
+  final String riskLevel;
+  final PlatformInt64 estimatedBytes;
+  final bool include;
+  final String? rejectReason;
+
+  const ApiCleanupPreviewItem({
+    required this.candidateId,
+    required this.path,
+    required this.name,
+    required this.riskLevel,
+    required this.estimatedBytes,
+    required this.include,
+    this.rejectReason,
+  });
+
+  @override
+  int get hashCode =>
+      candidateId.hashCode ^
+      path.hashCode ^
+      name.hashCode ^
+      riskLevel.hashCode ^
+      estimatedBytes.hashCode ^
+      include.hashCode ^
+      rejectReason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiCleanupPreviewItem &&
+          runtimeType == other.runtimeType &&
+          candidateId == other.candidateId &&
+          path == other.path &&
+          name == other.name &&
+          riskLevel == other.riskLevel &&
+          estimatedBytes == other.estimatedBytes &&
+          include == other.include &&
+          rejectReason == other.rejectReason;
 }
 
 /// Result of opening + migrating the SQLite database.
@@ -441,6 +703,58 @@ class ApiFileRow {
           fileType == other.fileType &&
           sizeBytes == other.sizeBytes &&
           modifiedAt == other.modifiedAt;
+}
+
+/// 隔离区条目。`status`: quarantined | restored | purged。
+class ApiQuarantineItem {
+  final String id;
+  final String operationId;
+  final String originalPath;
+  final String? quarantinePath;
+  final PlatformInt64 fileSize;
+  final String? fileHash;
+  final String status;
+  final PlatformInt64 quarantinedAt;
+  final PlatformInt64? restoredAt;
+
+  const ApiQuarantineItem({
+    required this.id,
+    required this.operationId,
+    required this.originalPath,
+    this.quarantinePath,
+    required this.fileSize,
+    this.fileHash,
+    required this.status,
+    required this.quarantinedAt,
+    this.restoredAt,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      operationId.hashCode ^
+      originalPath.hashCode ^
+      quarantinePath.hashCode ^
+      fileSize.hashCode ^
+      fileHash.hashCode ^
+      status.hashCode ^
+      quarantinedAt.hashCode ^
+      restoredAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiQuarantineItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          operationId == other.operationId &&
+          originalPath == other.originalPath &&
+          quarantinePath == other.quarantinePath &&
+          fileSize == other.fileSize &&
+          fileHash == other.fileHash &&
+          status == other.status &&
+          quarantinedAt == other.quarantinedAt &&
+          restoredAt == other.restoredAt;
 }
 
 /// 扫描任务状态快照（UI 轮询用，建议 100–300ms 间隔）。

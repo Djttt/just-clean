@@ -17,5 +17,5 @@ apps/desktop/*.iml
 # frb dumps
 crates/ffi/target/
 
-# analyzer 测试树（current_dir()/target/jc-an-test）
-crates/core/analyzer/target/
+# 各 crate 测试树（测试在 current_dir()/target/jc-* 下建文件树）
+crates/core/*/target/

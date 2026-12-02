@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -591906266;
+  int get rustContentHash => -1822440244;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -80,6 +80,14 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
 abstract class RustLibApi extends BaseApi {
   Future<void> crateApiCancelScan({required String taskId});
+
+  Future<ApiCleanupExecution> crateApiExecuteCleanup({
+    required String dbPath,
+    required String taskId,
+    required List<String> candidateIds,
+    required String quarantineDir,
+    required bool confirm,
+  });
 
   Future<List<ApiCategoryStat>> crateApiGetCategoryStats({
     required String dbPath,
@@ -113,7 +121,34 @@ abstract class RustLibApi extends BaseApi {
 
   Future<ApiDbStatus> crateApiInitDatabase({required String path});
 
+  Future<List<ApiCleanupOperation>> crateApiListCleanupOperations({
+    required String dbPath,
+    PlatformInt64? limit,
+  });
+
+  Future<List<ApiQuarantineItem>> crateApiListQuarantine({
+    required String dbPath,
+    String? status,
+    PlatformInt64? limit,
+  });
+
   Future<void> crateApiPauseScan({required String taskId});
+
+  Future<ApiCleanupPreview> crateApiPreviewCleanup({
+    required String dbPath,
+    required String taskId,
+    required List<String> candidateIds,
+  });
+
+  Future<ApiQuarantineItem> crateApiPurgeQuarantine({
+    required String dbPath,
+    required String itemId,
+  });
+
+  Future<ApiQuarantineItem> crateApiRestoreQuarantine({
+    required String dbPath,
+    required String itemId,
+  });
 
   Future<void> crateApiResumeScan({required String taskId});
 
@@ -168,6 +203,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cancel_scan", argNames: ["taskId"]);
 
   @override
+  Future<ApiCleanupExecution> crateApiExecuteCleanup({
+    required String dbPath,
+    required String taskId,
+    required List<String> candidateIds,
+    required String quarantineDir,
+    required bool confirm,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(taskId, serializer);
+          sse_encode_list_String(candidateIds, serializer);
+          sse_encode_String(quarantineDir, serializer);
+          sse_encode_bool(confirm, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_api_cleanup_execution,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiExecuteCleanupConstMeta,
+        argValues: [dbPath, taskId, candidateIds, quarantineDir, confirm],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiExecuteCleanupConstMeta => const TaskConstMeta(
+    debugName: "execute_cleanup",
+    argNames: ["dbPath", "taskId", "candidateIds", "quarantineDir", "confirm"],
+  );
+
+  @override
   Future<List<ApiCategoryStat>> crateApiGetCategoryStats({
     required String dbPath,
     required String taskId,
@@ -181,7 +256,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 3,
             port: port_,
           );
         },
@@ -219,7 +294,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 4,
             port: port_,
           );
         },
@@ -249,7 +324,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 5,
             port: port_,
           );
         },
@@ -283,7 +358,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
@@ -323,7 +398,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -353,7 +428,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -381,7 +456,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 9,
             port: port_,
           );
         },
@@ -400,6 +475,77 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "init_database", argNames: ["path"]);
 
   @override
+  Future<List<ApiCleanupOperation>> crateApiListCleanupOperations({
+    required String dbPath,
+    PlatformInt64? limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_opt_box_autoadd_i_64(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_api_cleanup_operation,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiListCleanupOperationsConstMeta,
+        argValues: [dbPath, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListCleanupOperationsConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_cleanup_operations",
+        argNames: ["dbPath", "limit"],
+      );
+
+  @override
+  Future<List<ApiQuarantineItem>> crateApiListQuarantine({
+    required String dbPath,
+    String? status,
+    PlatformInt64? limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_opt_String(status, serializer);
+          sse_encode_opt_box_autoadd_i_64(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_api_quarantine_item,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiListQuarantineConstMeta,
+        argValues: [dbPath, status, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListQuarantineConstMeta => const TaskConstMeta(
+    debugName: "list_quarantine",
+    argNames: ["dbPath", "status", "limit"],
+  );
+
+  @override
   Future<void> crateApiPauseScan({required String taskId}) {
     return handler.executeNormal(
       NormalTask(
@@ -409,7 +555,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 12,
             port: port_,
           );
         },
@@ -428,6 +574,110 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "pause_scan", argNames: ["taskId"]);
 
   @override
+  Future<ApiCleanupPreview> crateApiPreviewCleanup({
+    required String dbPath,
+    required String taskId,
+    required List<String> candidateIds,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(taskId, serializer);
+          sse_encode_list_String(candidateIds, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_api_cleanup_preview,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiPreviewCleanupConstMeta,
+        argValues: [dbPath, taskId, candidateIds],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPreviewCleanupConstMeta => const TaskConstMeta(
+    debugName: "preview_cleanup",
+    argNames: ["dbPath", "taskId", "candidateIds"],
+  );
+
+  @override
+  Future<ApiQuarantineItem> crateApiPurgeQuarantine({
+    required String dbPath,
+    required String itemId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(itemId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_api_quarantine_item,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiPurgeQuarantineConstMeta,
+        argValues: [dbPath, itemId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPurgeQuarantineConstMeta => const TaskConstMeta(
+    debugName: "purge_quarantine",
+    argNames: ["dbPath", "itemId"],
+  );
+
+  @override
+  Future<ApiQuarantineItem> crateApiRestoreQuarantine({
+    required String dbPath,
+    required String itemId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dbPath, serializer);
+          sse_encode_String(itemId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_api_quarantine_item,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiRestoreQuarantineConstMeta,
+        argValues: [dbPath, itemId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRestoreQuarantineConstMeta => const TaskConstMeta(
+    debugName: "restore_quarantine",
+    argNames: ["dbPath", "itemId"],
+  );
+
+  @override
   Future<void> crateApiResumeScan({required String taskId}) {
     return handler.executeNormal(
       NormalTask(
@@ -437,7 +687,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 16,
             port: port_,
           );
         },
@@ -473,7 +723,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 17,
             port: port_,
           );
         },
@@ -509,7 +759,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 18,
             port: port_,
           );
         },
@@ -586,6 +836,86 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       estimatedBytes: dco_decode_i_64(arr[7]),
       recommendation: dco_decode_String(arr[8]),
       reason: dco_decode_opt_String(arr[9]),
+    );
+  }
+
+  @protected
+  ApiCleanupExecution dco_decode_api_cleanup_execution(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return ApiCleanupExecution(
+      planId: dco_decode_String(arr[0]),
+      operationId: dco_decode_String(arr[1]),
+      status: dco_decode_String(arr[2]),
+      quarantinedCount: dco_decode_i_64(arr[3]),
+      failedCount: dco_decode_i_64(arr[4]),
+      actualBytes: dco_decode_i_64(arr[5]),
+      failures: dco_decode_list_api_cleanup_failure(arr[6]),
+    );
+  }
+
+  @protected
+  ApiCleanupFailure dco_decode_api_cleanup_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ApiCleanupFailure(
+      candidateId: dco_decode_String(arr[0]),
+      path: dco_decode_String(arr[1]),
+      error: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  ApiCleanupOperation dco_decode_api_cleanup_operation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return ApiCleanupOperation(
+      id: dco_decode_String(arr[0]),
+      planId: dco_decode_String(arr[1]),
+      status: dco_decode_String(arr[2]),
+      operationType: dco_decode_String(arr[3]),
+      requestedBytes: dco_decode_i_64(arr[4]),
+      actualBytes: dco_decode_i_64(arr[5]),
+      errorMessage: dco_decode_opt_String(arr[6]),
+      startedAt: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      completedAt: dco_decode_opt_box_autoadd_i_64(arr[8]),
+    );
+  }
+
+  @protected
+  ApiCleanupPreview dco_decode_api_cleanup_preview(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ApiCleanupPreview(
+      items: dco_decode_list_api_cleanup_preview_item(arr[0]),
+      includedCount: dco_decode_i_64(arr[1]),
+      rejectedCount: dco_decode_i_64(arr[2]),
+      estimatedBytes: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  ApiCleanupPreviewItem dco_decode_api_cleanup_preview_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return ApiCleanupPreviewItem(
+      candidateId: dco_decode_String(arr[0]),
+      path: dco_decode_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+      riskLevel: dco_decode_String(arr[3]),
+      estimatedBytes: dco_decode_i_64(arr[4]),
+      include: dco_decode_bool(arr[5]),
+      rejectReason: dco_decode_opt_String(arr[6]),
     );
   }
 
@@ -668,6 +998,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ApiQuarantineItem dco_decode_api_quarantine_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return ApiQuarantineItem(
+      id: dco_decode_String(arr[0]),
+      operationId: dco_decode_String(arr[1]),
+      originalPath: dco_decode_String(arr[2]),
+      quarantinePath: dco_decode_opt_String(arr[3]),
+      fileSize: dco_decode_i_64(arr[4]),
+      fileHash: dco_decode_opt_String(arr[5]),
+      status: dco_decode_String(arr[6]),
+      quarantinedAt: dco_decode_i_64(arr[7]),
+      restoredAt: dco_decode_opt_box_autoadd_i_64(arr[8]),
+    );
+  }
+
+  @protected
   ApiScanSnapshot dco_decode_api_scan_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -736,6 +1085,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ApiCleanupFailure> dco_decode_list_api_cleanup_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_api_cleanup_failure).toList();
+  }
+
+  @protected
+  List<ApiCleanupOperation> dco_decode_list_api_cleanup_operation(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_api_cleanup_operation)
+        .toList();
+  }
+
+  @protected
+  List<ApiCleanupPreviewItem> dco_decode_list_api_cleanup_preview_item(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_api_cleanup_preview_item)
+        .toList();
+  }
+
+  @protected
   List<ApiDiskInfo> dco_decode_list_api_disk_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_api_disk_info).toList();
@@ -757,6 +1130,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<ApiFileRow> dco_decode_list_api_file_row(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_api_file_row).toList();
+  }
+
+  @protected
+  List<ApiQuarantineItem> dco_decode_list_api_quarantine_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_api_quarantine_item).toList();
   }
 
   @protected
@@ -894,6 +1273,111 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ApiCleanupExecution sse_decode_api_cleanup_execution(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_planId = sse_decode_String(deserializer);
+    var var_operationId = sse_decode_String(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_quarantinedCount = sse_decode_i_64(deserializer);
+    var var_failedCount = sse_decode_i_64(deserializer);
+    var var_actualBytes = sse_decode_i_64(deserializer);
+    var var_failures = sse_decode_list_api_cleanup_failure(deserializer);
+    return ApiCleanupExecution(
+      planId: var_planId,
+      operationId: var_operationId,
+      status: var_status,
+      quarantinedCount: var_quarantinedCount,
+      failedCount: var_failedCount,
+      actualBytes: var_actualBytes,
+      failures: var_failures,
+    );
+  }
+
+  @protected
+  ApiCleanupFailure sse_decode_api_cleanup_failure(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_candidateId = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_error = sse_decode_String(deserializer);
+    return ApiCleanupFailure(
+      candidateId: var_candidateId,
+      path: var_path,
+      error: var_error,
+    );
+  }
+
+  @protected
+  ApiCleanupOperation sse_decode_api_cleanup_operation(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_planId = sse_decode_String(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_operationType = sse_decode_String(deserializer);
+    var var_requestedBytes = sse_decode_i_64(deserializer);
+    var var_actualBytes = sse_decode_i_64(deserializer);
+    var var_errorMessage = sse_decode_opt_String(deserializer);
+    var var_startedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_completedAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return ApiCleanupOperation(
+      id: var_id,
+      planId: var_planId,
+      status: var_status,
+      operationType: var_operationType,
+      requestedBytes: var_requestedBytes,
+      actualBytes: var_actualBytes,
+      errorMessage: var_errorMessage,
+      startedAt: var_startedAt,
+      completedAt: var_completedAt,
+    );
+  }
+
+  @protected
+  ApiCleanupPreview sse_decode_api_cleanup_preview(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_items = sse_decode_list_api_cleanup_preview_item(deserializer);
+    var var_includedCount = sse_decode_i_64(deserializer);
+    var var_rejectedCount = sse_decode_i_64(deserializer);
+    var var_estimatedBytes = sse_decode_i_64(deserializer);
+    return ApiCleanupPreview(
+      items: var_items,
+      includedCount: var_includedCount,
+      rejectedCount: var_rejectedCount,
+      estimatedBytes: var_estimatedBytes,
+    );
+  }
+
+  @protected
+  ApiCleanupPreviewItem sse_decode_api_cleanup_preview_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_candidateId = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_riskLevel = sse_decode_String(deserializer);
+    var var_estimatedBytes = sse_decode_i_64(deserializer);
+    var var_include = sse_decode_bool(deserializer);
+    var var_rejectReason = sse_decode_opt_String(deserializer);
+    return ApiCleanupPreviewItem(
+      candidateId: var_candidateId,
+      path: var_path,
+      name: var_name,
+      riskLevel: var_riskLevel,
+      estimatedBytes: var_estimatedBytes,
+      include: var_include,
+      rejectReason: var_rejectReason,
+    );
+  }
+
+  @protected
   ApiDbStatus sse_decode_api_db_status(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_path = sse_decode_String(deserializer);
@@ -985,6 +1469,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fileType: var_fileType,
       sizeBytes: var_sizeBytes,
       modifiedAt: var_modifiedAt,
+    );
+  }
+
+  @protected
+  ApiQuarantineItem sse_decode_api_quarantine_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_operationId = sse_decode_String(deserializer);
+    var var_originalPath = sse_decode_String(deserializer);
+    var var_quarantinePath = sse_decode_opt_String(deserializer);
+    var var_fileSize = sse_decode_i_64(deserializer);
+    var var_fileHash = sse_decode_opt_String(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_quarantinedAt = sse_decode_i_64(deserializer);
+    var var_restoredAt = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return ApiQuarantineItem(
+      id: var_id,
+      operationId: var_operationId,
+      originalPath: var_originalPath,
+      quarantinePath: var_quarantinePath,
+      fileSize: var_fileSize,
+      fileHash: var_fileHash,
+      status: var_status,
+      quarantinedAt: var_quarantinedAt,
+      restoredAt: var_restoredAt,
     );
   }
 
@@ -1084,6 +1595,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ApiCleanupFailure> sse_decode_list_api_cleanup_failure(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ApiCleanupFailure>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_api_cleanup_failure(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ApiCleanupOperation> sse_decode_list_api_cleanup_operation(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ApiCleanupOperation>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_api_cleanup_operation(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ApiCleanupPreviewItem> sse_decode_list_api_cleanup_preview_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ApiCleanupPreviewItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_api_cleanup_preview_item(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<ApiDiskInfo> sse_decode_list_api_disk_info(
     SseDeserializer deserializer,
   ) {
@@ -1133,6 +1686,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ApiFileRow>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_api_file_row(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ApiQuarantineItem> sse_decode_list_api_quarantine_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ApiQuarantineItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_api_quarantine_item(deserializer));
     }
     return ans_;
   }
@@ -1275,6 +1842,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_api_cleanup_execution(
+    ApiCleanupExecution self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.planId, serializer);
+    sse_encode_String(self.operationId, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_i_64(self.quarantinedCount, serializer);
+    sse_encode_i_64(self.failedCount, serializer);
+    sse_encode_i_64(self.actualBytes, serializer);
+    sse_encode_list_api_cleanup_failure(self.failures, serializer);
+  }
+
+  @protected
+  void sse_encode_api_cleanup_failure(
+    ApiCleanupFailure self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.candidateId, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_String(self.error, serializer);
+  }
+
+  @protected
+  void sse_encode_api_cleanup_operation(
+    ApiCleanupOperation self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.planId, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_String(self.operationType, serializer);
+    sse_encode_i_64(self.requestedBytes, serializer);
+    sse_encode_i_64(self.actualBytes, serializer);
+    sse_encode_opt_String(self.errorMessage, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.startedAt, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.completedAt, serializer);
+  }
+
+  @protected
+  void sse_encode_api_cleanup_preview(
+    ApiCleanupPreview self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_api_cleanup_preview_item(self.items, serializer);
+    sse_encode_i_64(self.includedCount, serializer);
+    sse_encode_i_64(self.rejectedCount, serializer);
+    sse_encode_i_64(self.estimatedBytes, serializer);
+  }
+
+  @protected
+  void sse_encode_api_cleanup_preview_item(
+    ApiCleanupPreviewItem self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.candidateId, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.riskLevel, serializer);
+    sse_encode_i_64(self.estimatedBytes, serializer);
+    sse_encode_bool(self.include, serializer);
+    sse_encode_opt_String(self.rejectReason, serializer);
+  }
+
+  @protected
   void sse_encode_api_db_status(ApiDbStatus self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.path, serializer);
@@ -1331,6 +1968,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.fileType, serializer);
     sse_encode_i_64(self.sizeBytes, serializer);
     sse_encode_opt_box_autoadd_i_64(self.modifiedAt, serializer);
+  }
+
+  @protected
+  void sse_encode_api_quarantine_item(
+    ApiQuarantineItem self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.operationId, serializer);
+    sse_encode_String(self.originalPath, serializer);
+    sse_encode_opt_String(self.quarantinePath, serializer);
+    sse_encode_i_64(self.fileSize, serializer);
+    sse_encode_opt_String(self.fileHash, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_i_64(self.quarantinedAt, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.restoredAt, serializer);
   }
 
   @protected
@@ -1419,6 +2073,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_api_cleanup_failure(
+    List<ApiCleanupFailure> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_api_cleanup_failure(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_api_cleanup_operation(
+    List<ApiCleanupOperation> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_api_cleanup_operation(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_api_cleanup_preview_item(
+    List<ApiCleanupPreviewItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_api_cleanup_preview_item(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_api_disk_info(
     List<ApiDiskInfo> self,
     SseSerializer serializer,
@@ -1463,6 +2153,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_api_file_row(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_api_quarantine_item(
+    List<ApiQuarantineItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_api_quarantine_item(item, serializer);
     }
   }
 

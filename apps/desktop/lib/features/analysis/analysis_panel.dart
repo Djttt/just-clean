@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/utils/format.dart';
 import '../../src/rust/api.dart' as frb;
+import '../cleanup/cleanup_panel.dart';
 import 'analysis_controller.dart';
 
 /// Sprint 2 文件分析面板：扫描完成后一键分析，展示
@@ -108,6 +109,8 @@ class AnalysisPanel extends ConsumerWidget {
               for (final c in state.candidates) _CandidateLine(candidate: c),
             ],
           ),
+          // Sprint 3：勾选 → 确认 → 隔离区。
+          CleanupPanel(taskId: taskId),
         ],
       ],
     );

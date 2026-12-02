@@ -4,3 +4,9 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+database = { path = "../database" }
+duplicate = { path = "../duplicate" }
+quarantine = { path = "../quarantine" }
+rusqlite = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }

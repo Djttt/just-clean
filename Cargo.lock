@@ -264,6 +264,14 @@ checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 [[package]]
 name = "cleaner"
 version = "0.1.0"
+dependencies = [
+ "database",
+ "duplicate",
+ "quarantine",
+ "rusqlite",
+ "thiserror",
+ "uuid",
+]
 
 [[package]]
 name = "colorchoice"
@@ -460,6 +468,7 @@ name = "ffi"
 version = "0.1.0"
 dependencies = [
  "analyzer",
+ "cleaner",
  "database",
  "flutter_rust_bridge",
  "rusqlite",
@@ -926,6 +935,9 @@ dependencies = [
 [[package]]
 name = "quarantine"
 version = "0.1.0"
+dependencies = [
+ "duplicate",
+]
 
 [[package]]
 name = "quote"

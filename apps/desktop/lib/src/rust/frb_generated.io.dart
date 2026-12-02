@@ -34,6 +34,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiCleanupCandidate dco_decode_api_cleanup_candidate(dynamic raw);
 
   @protected
+  ApiCleanupExecution dco_decode_api_cleanup_execution(dynamic raw);
+
+  @protected
+  ApiCleanupFailure dco_decode_api_cleanup_failure(dynamic raw);
+
+  @protected
+  ApiCleanupOperation dco_decode_api_cleanup_operation(dynamic raw);
+
+  @protected
+  ApiCleanupPreview dco_decode_api_cleanup_preview(dynamic raw);
+
+  @protected
+  ApiCleanupPreviewItem dco_decode_api_cleanup_preview_item(dynamic raw);
+
+  @protected
   ApiDbStatus dco_decode_api_db_status(dynamic raw);
 
   @protected
@@ -47,6 +62,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiFileRow dco_decode_api_file_row(dynamic raw);
+
+  @protected
+  ApiQuarantineItem dco_decode_api_quarantine_item(dynamic raw);
 
   @protected
   ApiScanSnapshot dco_decode_api_scan_snapshot(dynamic raw);
@@ -76,6 +94,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ApiCleanupCandidate> dco_decode_list_api_cleanup_candidate(dynamic raw);
 
   @protected
+  List<ApiCleanupFailure> dco_decode_list_api_cleanup_failure(dynamic raw);
+
+  @protected
+  List<ApiCleanupOperation> dco_decode_list_api_cleanup_operation(dynamic raw);
+
+  @protected
+  List<ApiCleanupPreviewItem> dco_decode_list_api_cleanup_preview_item(
+    dynamic raw,
+  );
+
+  @protected
   List<ApiDiskInfo> dco_decode_list_api_disk_info(dynamic raw);
 
   @protected
@@ -86,6 +115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ApiFileRow> dco_decode_list_api_file_row(dynamic raw);
+
+  @protected
+  List<ApiQuarantineItem> dco_decode_list_api_quarantine_item(dynamic raw);
 
   @protected
   Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
@@ -131,6 +163,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ApiCleanupExecution sse_decode_api_cleanup_execution(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiCleanupFailure sse_decode_api_cleanup_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiCleanupOperation sse_decode_api_cleanup_operation(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiCleanupPreview sse_decode_api_cleanup_preview(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiCleanupPreviewItem sse_decode_api_cleanup_preview_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ApiDbStatus sse_decode_api_db_status(SseDeserializer deserializer);
 
   @protected
@@ -148,6 +205,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiFileRow sse_decode_api_file_row(SseDeserializer deserializer);
+
+  @protected
+  ApiQuarantineItem sse_decode_api_quarantine_item(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ApiScanSnapshot sse_decode_api_scan_snapshot(SseDeserializer deserializer);
@@ -183,6 +245,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ApiCleanupFailure> sse_decode_list_api_cleanup_failure(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ApiCleanupOperation> sse_decode_list_api_cleanup_operation(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ApiCleanupPreviewItem> sse_decode_list_api_cleanup_preview_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ApiDiskInfo> sse_decode_list_api_disk_info(SseDeserializer deserializer);
 
   @protected
@@ -197,6 +274,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ApiFileRow> sse_decode_list_api_file_row(SseDeserializer deserializer);
+
+  @protected
+  List<ApiQuarantineItem> sse_decode_list_api_quarantine_item(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
@@ -252,6 +334,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_api_cleanup_execution(
+    ApiCleanupExecution self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_cleanup_failure(
+    ApiCleanupFailure self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_cleanup_operation(
+    ApiCleanupOperation self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_cleanup_preview(
+    ApiCleanupPreview self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_cleanup_preview_item(
+    ApiCleanupPreviewItem self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_api_db_status(ApiDbStatus self, SseSerializer serializer);
 
   @protected
@@ -271,6 +383,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_api_file_row(ApiFileRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_api_quarantine_item(
+    ApiQuarantineItem self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_api_scan_snapshot(
@@ -315,6 +433,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_api_cleanup_failure(
+    List<ApiCleanupFailure> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_cleanup_operation(
+    List<ApiCleanupOperation> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_cleanup_preview_item(
+    List<ApiCleanupPreviewItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_api_disk_info(
     List<ApiDiskInfo> self,
     SseSerializer serializer,
@@ -335,6 +471,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_api_file_row(
     List<ApiFileRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_api_quarantine_item(
+    List<ApiQuarantineItem> self,
     SseSerializer serializer,
   );
 

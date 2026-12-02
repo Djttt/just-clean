@@ -371,6 +371,217 @@ pub async fn get_cleanup_candidates(
         .collect())
 }
 
+// ============ 安全清理（Sprint 3） ============
+
+/// 清理计划预览条目：`include = false` 时 `reject_reason` 说明原因。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiCleanupPreviewItem {
+    pub candidate_id: String,
+    pub path: String,
+    pub name: String,
+    pub risk_level: String,
+    pub estimated_bytes: i64,
+    pub include: bool,
+    pub reject_reason: Option<String>,
+}
+
+/// 清理计划预览（UI 确认弹窗的数据源）。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiCleanupPreview {
+    pub items: Vec<ApiCleanupPreviewItem>,
+    pub included_count: i64,
+    pub rejected_count: i64,
+    pub estimated_bytes: i64,
+}
+
+/// 单项执行失败。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiCleanupFailure {
+    pub candidate_id: String,
+    pub path: String,
+    pub error: String,
+}
+
+/// 一次清理执行的结果。`status`: completed | partial | failed。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiCleanupExecution {
+    pub plan_id: String,
+    pub operation_id: String,
+    pub status: String,
+    pub quarantined_count: i64,
+    pub failed_count: i64,
+    pub actual_bytes: i64,
+    pub failures: Vec<ApiCleanupFailure>,
+}
+
+/// 隔离区条目。`status`: quarantined | restored | purged。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiQuarantineItem {
+    pub id: String,
+    pub operation_id: String,
+    pub original_path: String,
+    pub quarantine_path: Option<String>,
+    pub file_size: i64,
+    pub file_hash: Option<String>,
+    pub status: String,
+    pub quarantined_at: i64,
+    pub restored_at: Option<i64>,
+}
+
+/// 操作日志行。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiCleanupOperation {
+    pub id: String,
+    pub plan_id: String,
+    pub status: String,
+    pub operation_type: String,
+    pub requested_bytes: i64,
+    pub actual_bytes: i64,
+    pub error_message: Option<String>,
+    pub started_at: Option<i64>,
+    pub completed_at: Option<i64>,
+}
+
+fn to_preview_item(i: cleaner::PlanPreviewItem) -> ApiCleanupPreviewItem {
+    ApiCleanupPreviewItem {
+        candidate_id: i.candidate_id,
+        path: i.path,
+        name: i.name,
+        risk_level: i.risk_level,
+        estimated_bytes: i.estimated_bytes,
+        include: i.include,
+        reject_reason: i.reject_reason,
+    }
+}
+
+fn to_quarantine_item(r: database::cleanup_store::QuarantineRow) -> ApiQuarantineItem {
+    ApiQuarantineItem {
+        id: r.id,
+        operation_id: r.operation_id,
+        original_path: r.original_path,
+        quarantine_path: r.quarantine_path,
+        file_size: r.file_size,
+        file_hash: r.file_hash,
+        status: r.status,
+        quarantined_at: r.quarantined_at,
+        restored_at: r.restored_at,
+    }
+}
+
+/// 生成清理计划预览（只读）；UI 据此弹「确认清理」对话框。
+pub async fn preview_cleanup(
+    db_path: String,
+    task_id: String,
+    candidate_ids: Vec<String>,
+) -> Result<ApiCleanupPreview, String> {
+    let conn = open_conn(&db_path)?;
+    let pv = cleaner::preview(&conn, &task_id, &candidate_ids).map_err(|e| e.to_string())?;
+    Ok(ApiCleanupPreview {
+        included_count: pv.included_count as i64,
+        rejected_count: pv.rejected_count as i64,
+        estimated_bytes: pv.estimated_bytes,
+        items: pv.items.into_iter().map(to_preview_item).collect(),
+    })
+}
+
+/// 执行清理（移入隔离区）。`confirm` 必须来自用户确认弹窗；
+/// `quarantine_dir` = 隔离区根目录（默认放数据库旁，见 Dart 端）。
+pub async fn execute_cleanup(
+    db_path: String,
+    task_id: String,
+    candidate_ids: Vec<String>,
+    quarantine_dir: String,
+    confirm: bool,
+) -> Result<ApiCleanupExecution, String> {
+    let mut conn = open_conn(&db_path)?;
+    let ex = cleaner::execute(
+        &mut conn,
+        &task_id,
+        &candidate_ids,
+        std::path::Path::new(&quarantine_dir),
+        confirm,
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(ApiCleanupExecution {
+        plan_id: ex.plan_id,
+        operation_id: ex.operation_id,
+        status: ex.status,
+        quarantined_count: ex.quarantined_count as i64,
+        failed_count: ex.failed_count as i64,
+        actual_bytes: ex.actual_bytes,
+        failures: ex
+            .failures
+            .into_iter()
+            .map(|f| ApiCleanupFailure {
+                candidate_id: f.candidate_id,
+                path: f.path,
+                error: f.error,
+            })
+            .collect(),
+    })
+}
+
+/// 隔离区列表（`status` 过滤，如 "quarantined"；空 = 全部）。
+pub async fn list_quarantine(
+    db_path: String,
+    status: Option<String>,
+    limit: Option<i64>,
+) -> Result<Vec<ApiQuarantineItem>, String> {
+    let conn = open_conn(&db_path)?;
+    let rows = cleaner::list_quarantine(&conn, status.as_deref(), limit.unwrap_or(100))
+        .map_err(|e| e.to_string())?;
+    Ok(rows.into_iter().map(to_quarantine_item).collect())
+}
+
+/// 从隔离区恢复文件（哈希校验 + 不覆盖原位置文件）。
+pub async fn restore_quarantine(
+    db_path: String,
+    item_id: String,
+) -> Result<ApiQuarantineItem, String> {
+    let mut conn = open_conn(&db_path)?;
+    let row = cleaner::restore(&mut conn, &item_id).map_err(|e| e.to_string())?;
+    Ok(to_quarantine_item(row))
+}
+
+/// 彻底删除隔离文件（用户明确操作）。
+pub async fn purge_quarantine(
+    db_path: String,
+    item_id: String,
+) -> Result<ApiQuarantineItem, String> {
+    let mut conn = open_conn(&db_path)?;
+    let row = cleaner::purge(&mut conn, &item_id).map_err(|e| e.to_string())?;
+    Ok(to_quarantine_item(row))
+}
+
+/// 操作日志（最近优先）。
+pub async fn list_cleanup_operations(
+    db_path: String,
+    limit: Option<i64>,
+) -> Result<Vec<ApiCleanupOperation>, String> {
+    let conn = open_conn(&db_path)?;
+    let rows = cleaner::list_operations(&conn, limit.unwrap_or(50)).map_err(|e| e.to_string())?;
+    Ok(rows
+        .into_iter()
+        .map(|r| ApiCleanupOperation {
+            id: r.id,
+            plan_id: r.plan_id,
+            status: r.status,
+            operation_type: r.operation_type,
+            requested_bytes: r.requested_bytes,
+            actual_bytes: r.actual_bytes,
+            error_message: r.error_message,
+            started_at: r.started_at,
+            completed_at: r.completed_at,
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -551,6 +762,135 @@ mod tests {
             .await
             .unwrap_err();
         assert!(err.contains("not found"), "实得: {err}");
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Sprint 3 验收链路：扫描 → 分析 → 预览 → 确认执行（隔离）→
+    /// 恢复 / 彻底删除 → 操作日志。
+    #[tokio::test]
+    async fn cleanup_api_end_to_end() {
+        use std::time::{Duration, Instant};
+
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join("target")
+            .join(format!("jc-ffi-clean-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let tree = dir.join("tree");
+        std::fs::create_dir_all(tree.join("docs/two")).unwrap();
+        std::fs::create_dir_all(tree.join("app/.cache")).unwrap();
+        std::fs::write(tree.join("docs/one.bin"), vec![b'A'; 200]).unwrap();
+        std::fs::write(tree.join("docs/two/one_copy.bin"), vec![b'A'; 200]).unwrap();
+        std::fs::write(tree.join("app/.cache/blob.bin"), vec![b'B'; 200]).unwrap();
+        std::fs::write(tree.join("video.mp4"), vec![b'V'; 1500]).unwrap();
+        let db = dir.join("spacepilot.db").to_string_lossy().into_owned();
+
+        let id = start_scan(db.clone(), vec![tree.to_string_lossy().into_owned()], None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        loop {
+            let s = get_scan_snapshot(id.clone()).expect("task registered");
+            if task_manager::status::is_terminal(&s.status) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scan stuck: {s:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        run_analysis(db.clone(), id.clone(), Some(1), Some(1024))
+            .await
+            .unwrap();
+
+        let cands = get_cleanup_candidates(db.clone(), id.clone(), None, None)
+            .await
+            .unwrap();
+        assert_eq!(cands.len(), 3);
+        let ids: Vec<String> = cands.iter().map(|c| c.id.clone()).collect();
+
+        // 预览：全部可清理，估算 = 200 + 200 + 1500。
+        let pv = preview_cleanup(db.clone(), id.clone(), ids.clone())
+            .await
+            .unwrap();
+        assert_eq!(pv.included_count, 3);
+        assert_eq!(pv.rejected_count, 0);
+        assert_eq!(pv.estimated_bytes, 1900);
+        assert!(pv.items.iter().all(|i| i.include));
+
+        // 未经确认 → 拒绝执行。
+        let err = execute_cleanup(
+            db.clone(),
+            id.clone(),
+            ids.clone(),
+            dir.join("quarantine").to_string_lossy().into_owned(),
+            false,
+        )
+        .await
+        .unwrap_err();
+        assert!(err.contains("确认"), "实得 {err}");
+
+        let ex = execute_cleanup(
+            db.clone(),
+            id.clone(),
+            ids.clone(),
+            dir.join("quarantine").to_string_lossy().into_owned(),
+            true,
+        )
+        .await
+        .unwrap();
+        assert_eq!(ex.status, "completed");
+        assert_eq!(ex.quarantined_count, 3);
+        assert_eq!(ex.actual_bytes, 1900);
+        assert!(!tree.join("video.mp4").exists());
+        assert!(!tree.join("app/.cache/blob.bin").exists());
+        assert!(tree.join("docs/one.bin").exists(), "重复组保留的那份不动");
+
+        let q = list_quarantine(db.clone(), Some("quarantined".into()), None)
+            .await
+            .unwrap();
+        assert_eq!(q.len(), 3);
+        assert!(q
+            .iter()
+            .all(|i| i.file_hash.as_deref().map(str::len) == Some(64)));
+
+        // 原位置被占 → 拒绝恢复，隔离文件不动。
+        let video = q
+            .iter()
+            .find(|i| i.original_path.ends_with("video.mp4"))
+            .unwrap();
+        std::fs::write(tree.join("video.mp4"), b"occupant").unwrap();
+        let err = restore_quarantine(db.clone(), video.id.clone())
+            .await
+            .unwrap_err();
+        assert!(err.contains("原位置"), "实得 {err}");
+        std::fs::remove_file(tree.join("video.mp4")).unwrap();
+
+        let back = restore_quarantine(db.clone(), video.id.clone())
+            .await
+            .unwrap();
+        assert_eq!(back.status, "restored");
+        assert_eq!(
+            std::fs::read(tree.join("video.mp4")).unwrap(),
+            vec![b'V'; 1500]
+        );
+        // 重复恢复被拒。
+        assert!(restore_quarantine(db.clone(), video.id.clone())
+            .await
+            .is_err());
+
+        // 彻底删除缓存那份。
+        let blob = q
+            .iter()
+            .find(|i| i.original_path.ends_with("blob.bin"))
+            .unwrap();
+        let purged = purge_quarantine(db.clone(), blob.id.clone()).await.unwrap();
+        assert_eq!(purged.status, "purged");
+        assert!(!std::path::Path::new(purged.quarantine_path.as_ref().unwrap()).exists());
+
+        // 操作日志：一次完整执行。
+        let ops = list_cleanup_operations(db.clone(), None).await.unwrap();
+        assert_eq!(ops.len(), 1);
+        assert_eq!(ops[0].status, "completed");
+        assert_eq!(ops[0].operation_type, "quarantine");
+        assert_eq!(ops[0].actual_bytes, 1900);
 
         std::fs::remove_dir_all(&dir).unwrap();
     }
