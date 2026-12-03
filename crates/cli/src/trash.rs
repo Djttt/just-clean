@@ -297,7 +297,7 @@ mod tests {
         }
         assert_eq!(fs::read(&file).unwrap(), b"hello");
         assert_eq!(to_unix(fs::metadata(&file).unwrap().modified().unwrap()), 1_600_000_000);
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
         fs::remove_dir_all(t.dir()).unwrap();
     }
 
@@ -340,7 +340,7 @@ mod tests {
         assert_eq!(restored, 2);
         assert!(conflicts.is_empty());
         assert!(a.exists() && b.exists());
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
         fs::remove_dir_all(t.dir()).unwrap();
     }
 

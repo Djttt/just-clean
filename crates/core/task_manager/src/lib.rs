@@ -426,8 +426,8 @@ mod tests {
             .unwrap();
         assert!(started > 0, "started_at 应在运行时补写");
 
-        fs::remove_dir_all(&tree).unwrap();
-        fs::remove_file(&db).unwrap();
+        let _ = fs::remove_dir_all(&tree);
+        let _ = fs::remove_file(&db);
     }
 
     #[test]
@@ -458,8 +458,8 @@ mod tests {
         assert_eq!(snap.status, status::COMPLETED);
         assert_eq!(snap.files_scanned, 4, "暂停/继续不应丢数据");
 
-        fs::remove_dir_all(&tree).unwrap();
-        fs::remove_file(&db).unwrap();
+        let _ = fs::remove_dir_all(&tree);
+        let _ = fs::remove_file(&db);
     }
 
     #[test]
@@ -485,8 +485,8 @@ mod tests {
             snap.status
         );
 
-        fs::remove_dir_all(&tree).unwrap();
-        fs::remove_file(&db).unwrap();
+        let _ = fs::remove_dir_all(&tree);
+        let _ = fs::remove_file(&db);
     }
 
     #[test]

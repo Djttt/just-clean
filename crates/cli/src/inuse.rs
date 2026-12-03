@@ -109,6 +109,6 @@ mod tests {
         collect_maps(&maps, &mut set);
         assert!(set.contains(&PathBuf::from("/usr/lib/libc.so.6")));
         assert!(!set.iter().any(|p| p.to_string_lossy().starts_with('[')));
-        fs::remove_dir_all(&dir).unwrap();
+        let _ = fs::remove_dir_all(&dir);
     }
 }

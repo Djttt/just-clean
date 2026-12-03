@@ -227,7 +227,7 @@ mod tests {
         #[cfg(not(unix))]
         assert_eq!(entries.len(), 7, "4 文件 + 3 目录全部入库");
         assert!(ticks >= 1, "退出前必须有最终进度事件");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -246,7 +246,7 @@ mod tests {
                 .expect("link.txt 应入库");
             assert!(!link.is_directory);
         }
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -261,7 +261,7 @@ mod tests {
         );
         assert_eq!(o.dirs_scanned, 2, "root + sub（deep 不再进入）");
         assert!(entries.iter().all(|e| !e.path.ends_with("c.jpg")));
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -284,7 +284,7 @@ mod tests {
             a.file_id.is_some() && a.device_id.is_some(),
             "unix 应带 dev/ino"
         );
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -320,7 +320,7 @@ mod tests {
             assert_eq!(o.files_scanned, 4, "inside.dat 因权限不可见");
             assert!(o.error_samples.iter().any(|p| p.contains("locked")));
         }
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -332,7 +332,7 @@ mod tests {
         assert_eq!(o.finish, ScanFinish::Cancelled);
         assert_eq!(o.files_scanned, 0);
         assert!(entries.is_empty());
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -360,7 +360,7 @@ mod tests {
             "应提前停止，实得 {}",
             outcome.files_scanned
         );
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// Sprint 7 性能基准（`cargo test --release -- --ignored`）：
@@ -405,7 +405,7 @@ mod tests {
             20_000.0 / scan.as_secs_f64()
         );
         assert!(scan.as_secs_f64() < 60.0, "2 万文件扫描超 60s，需调查");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// Sprint 7 安全：目录里指向祖自身的符号链接不能造成无限环。
@@ -427,6 +427,6 @@ mod tests {
             .find(|e| e.name == "loop")
             .expect("链接本身仍入库");
         assert!(link.is_symlink);
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -831,7 +831,7 @@ mod tests {
             preview(&conn, "t1", &["ghost".into()]),
             Err(CleanError::NotFound(_))
         ));
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -917,7 +917,7 @@ mod tests {
         // 全部已隔离 → 再执行为 NothingToClean。
         let err = execute(&mut conn, "t1", &[ca, cb], &root.join("quarantine"), true).unwrap_err();
         assert!(matches!(err, CleanError::NothingToClean), "实得 {err}");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -993,7 +993,7 @@ mod tests {
             .as_deref()
             .unwrap()
             .contains("gone.bin"));
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1065,7 +1065,7 @@ mod tests {
             purge(&mut conn, &q2[0].id),
             Err(CleanError::Rejected(_))
         ));
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1089,7 +1089,7 @@ mod tests {
         fs::write(q[0].quarantine_path.as_ref().unwrap(), b"tampered!").unwrap();
         let err = restore(&mut conn, &q[0].id).unwrap_err();
         assert!(err.to_string().contains("哈希校验"), "实得 {err}");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     // ============ Sprint 6：系统回收站模式 ============
@@ -1170,7 +1170,7 @@ mod tests {
         assert!(err.contains("系统回收站"), "实得 {err}");
         let err = purge(&mut conn, &tid).unwrap_err().to_string();
         assert!(err.contains("系统回收站"), "实得 {err}");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1206,7 +1206,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(status, "pending");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// Sprint 7 多文件系统语义：modified_at 未入库（exFAT 等）→ 只校验
@@ -1225,7 +1225,7 @@ mod tests {
 
         let ex = execute(&mut conn, "t1", &[c1], &root.join("quarantine"), true).unwrap();
         assert_eq!(ex.status, "completed", "实得 {ex:?}");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     // ============ Sprint 7：一致性检查 ============
@@ -1241,7 +1241,7 @@ mod tests {
 
         let r = consistency_check(&conn, &root.join("quarantine")).unwrap();
         assert!(r.is_clean(), "正常执行后应无差异: {r:?}");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1268,7 +1268,7 @@ mod tests {
         assert_eq!(r.missing_files.len(), 1, "实得 {:?}", r.missing_files);
         assert!(r.missing_files[0].contains("m.bin"));
         assert_eq!(r.stale_operations, vec!["op-stale".to_string()]);
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     /// 直接插一条 status=running 的操作（模拟 execute 中途崩溃）。

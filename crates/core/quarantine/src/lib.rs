@@ -126,7 +126,7 @@ mod tests {
             "隔离命名 = 隔离项 id 前缀，天然防同名冲突"
         );
         assert_eq!(fs::read(&q).unwrap(), b"hello");
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     /// Sprint 7 安全：怪异文件名（空格/中文/多点）也不会逃逸隔离根目录。
@@ -142,7 +142,7 @@ mod tests {
             assert!(q.starts_with(d.join("q")), "必须留在隔离根目录内");
             assert!(q.exists());
         }
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -158,7 +158,7 @@ mod tests {
 
         assert_ne!(q1, q2);
         assert_eq!(fs::read_dir(d.join("q")).unwrap().count(), 2);
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -175,7 +175,7 @@ mod tests {
 
         assert!(original.exists());
         assert!(!q.exists());
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -191,7 +191,7 @@ mod tests {
         assert_eq!(err.kind(), ErrorKind::AlreadyExists);
         assert_eq!(fs::read(&original).unwrap(), b"new occupant", "不得覆盖");
         assert!(q.exists(), "拒绝恢复时隔离文件保持原样");
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -203,7 +203,7 @@ mod tests {
         purge_file(&f).unwrap();
         assert!(!f.exists());
         purge_file(&f).unwrap(); // 二次删除不报错
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -219,7 +219,7 @@ mod tests {
             !verify_hash(&f, Some("00000000")).unwrap(),
             "内容对不上必须拒绝"
         );
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     /// 真实系统回收站冒烟（Linux=freedesktop，与 $HOME 的 Trash 同文件系统）。

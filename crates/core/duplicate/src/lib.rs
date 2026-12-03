@@ -254,6 +254,6 @@ mod tests {
             &hex[..12]
         );
         assert!(secs < 120.0, "64 MiB 哈希超 120s，需调查");
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

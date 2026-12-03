@@ -335,7 +335,9 @@ mod tests {
             .skipped_dirs
             .iter()
             .any(|(p, e)| p.ends_with("protected") && *e == Exclusion::Protected(p.clone())));
-        // Symlinks are visited but not candidates.
+        // Symlinks are visited but not candidates.（Windows 上 symlink 没创建：
+        // cfg(unix) 才断言；Windows 符号链接语义留给真机验收。）
+        #[cfg(unix)]
         assert!(outcome
             .items
             .iter()

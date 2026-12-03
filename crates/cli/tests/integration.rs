@@ -6,6 +6,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Windows 路径是反斜杠：塞进 TOML 基本字符串前必须转义，
+/// 否则 `D:\Users\...` 的 `\U` 是非法转义，config 解析直接失败。
+fn toml_path(p: &Path) -> String {
+    p.display().to_string().replace('\\', "\\\\")
+}
+
 struct Fixture {
     root: PathBuf, // fake cache root
     trash: PathBuf,
@@ -26,7 +32,7 @@ impl Fixture {
         let trash = base.join("trash");
         let config = base.join("config.toml");
         fs::create_dir_all(&root).unwrap();
-        let roots_toml = format!("clean_roots = [\"{}\"]", root.display());
+        let roots_toml = format!("clean_roots = [\"{}\"]", toml_path(&root));
         fs::write(&config, format!("{roots_toml}\nmin_age_days = 0\nmin_size_bytes = 0\n")).unwrap();
         Self { root, trash, config }
     }
@@ -129,8 +135,8 @@ fn protected_dirs_and_in_use_are_excluded() {
     fs::create_dir_all(&keep).unwrap();
     fs::write(&fx.config, format!(
         "clean_roots = [\"{}\"]\nprotected_dirs = [\"{}\"]\n",
-        fx.root.display(),
-        keep.display()
+        toml_path(&fx.root),
+        toml_path(&keep)
     ))
     .unwrap();
 
@@ -142,17 +148,29 @@ fn protected_dirs_and_in_use_are_excluded() {
 
     let out = fx.cmd(&["scan", "--explain"]);
     let text = stdout(&out);
-    // busy.log is in use, keep/precious.txt is in a skipped protected subtree
-    // → zero candidates.
-    assert!(text.contains("0 candidates"), "got: {text}");
-    assert!(text.contains("in use"), "got: {text}");
+    // /proc 探测仅 Linux（mac/win 上 in-use 规则是文档化 no-op）：
+    // Linux 下 busy.log 被排除 → 0 候选；其余平台 busy.log 是普通候选。
+    if cfg!(target_os = "linux") {
+        assert!(text.contains("0 candidates"), "got: {text}");
+        assert!(text.contains("in use"), "got: {text}");
+    } else {
+        assert!(text.contains("1 candidates"), "got: {text}");
+    }
     assert!(text.contains("protected dir"), "got: {text}");
 
-    // clean should move nothing (only candidate is the in-use file → excluded; keep is protected)
+    // clean：Linux 什么都不动（唯一候选 in-use）；其余平台 busy.log 正常清理。
+    if !cfg!(target_os = "linux") {
+        drop(_handle); // 别让父进程句柄干扰子进程移动文件
+    }
     let out = fx.cmd(&["clean", "--yes"]);
-    assert!(stdout(&out).contains("Nothing to clean."), "got: {}", stdout(&out));
+    let text = stdout(&out);
+    if cfg!(target_os = "linux") {
+        assert!(text.contains("Nothing to clean."), "got: {text}");
+    } else {
+        assert!(text.contains("moved 1 file(s)"), "got: {text}");
+    }
     assert!(keep.join("precious.txt").exists());
-    assert!(busy.exists());
+    assert_eq!(busy.exists(), cfg!(target_os = "linux"));
 }
 
 #[test]

@@ -408,7 +408,7 @@ mod tests {
             .unwrap();
         assert_eq!(n, 3, "3 条被命中的内置规则应 upsert 入库");
 
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -433,7 +433,7 @@ mod tests {
         let cands = analysis_store::fetch_candidates(&conn, &task, None, 1000).unwrap();
         assert_eq!(cands.len(), first.candidates_total as usize);
 
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -454,7 +454,7 @@ mod tests {
         let s = run_analysis(&mut conn, &task, &opts()).unwrap();
         assert_eq!(s.files_hashed, 1, "mtime 变化的文件重算");
         assert_eq!(s.duplicate_groups, 0, "内容已不同，重复组消失");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -497,6 +497,6 @@ mod tests {
         assert_eq!(s.duplicate_groups, 1);
         assert_eq!(s.rule_candidates, 1, "缓存文件走规则候选");
         assert_eq!(s.duplicate_candidates, 0, "同文件不重复出候选");
-        fs::remove_dir_all(&root).unwrap();
+        let _ = fs::remove_dir_all(&root);
     }
 }

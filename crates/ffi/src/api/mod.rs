@@ -951,7 +951,7 @@ mod tests {
         assert!(second.applied_migrations.is_empty());
         assert_eq!(second.tables, 15);
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 1 验收链路：start_scan → 轮询快照 → 结果入库。
@@ -1003,7 +1003,7 @@ mod tests {
         assert!(get_scan_snapshot("missing".into()).is_none());
         assert!(cancel_scan("missing".into()).is_err());
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 2 验收链路：扫描 → 分析 → 大文件 / 分类统计 / 重复组 / 清理候选。
@@ -1107,7 +1107,7 @@ mod tests {
             .unwrap_err();
         assert!(err.contains("not found"), "实得: {err}");
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 3 验收链路：扫描 → 分析 → 预览 → 确认执行（隔离）→
@@ -1238,7 +1238,7 @@ mod tests {
         assert_eq!(ops[0].operation_type, "quarantine");
         assert_eq!(ops[0].actual_bytes, 1900);
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 4 会话/设置链路：空库无任务 → 扫描完成可恢复 + 设置 UPSERT。
@@ -1294,7 +1294,7 @@ mod tests {
         assert_eq!(all[1].key, "ui.theme");
         assert_eq!(all[1].value, "light");
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 5 验收链路（断网/无 key）：分析走本地启发式并落库；
@@ -1358,7 +1358,7 @@ mod tests {
         // 未知文件 → 明确错误。
         assert!(ai_analyze_file(db.clone(), "ghost".into()).await.is_err());
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 6 真实系统回收站端到端（Linux=freedesktop；mac/win 见
@@ -1451,7 +1451,7 @@ mod tests {
         let ghost = probe_directory("/jc/ghost/dir".into()).await.unwrap();
         assert!(!ghost.exists && !ghost.readable);
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Sprint 7：一致性检查端点（隔离→塞孤儿→删物理文件，报告逐项命中）。
@@ -1523,6 +1523,6 @@ mod tests {
         assert_eq!(r3.missing_files.len(), 1);
         assert!(r3.stale_operations.is_empty());
 
-        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

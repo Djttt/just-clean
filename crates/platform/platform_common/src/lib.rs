@@ -118,7 +118,7 @@ mod tests {
         assert_eq!(r.message, "可读可写");
         // 探针文件已自清理。
         assert_eq!(fs::read_dir(&d).unwrap().count(), 0);
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
@@ -137,7 +137,7 @@ mod tests {
         let r = probe_directory(&f.to_string_lossy());
         assert!(r.exists && !r.is_dir);
         assert_eq!(r.message, "路径不是目录");
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[cfg(unix)]
@@ -154,6 +154,6 @@ mod tests {
             assert!(r.message.contains("不可写"));
         }
         fs::set_permissions(&d, fs::Permissions::from_mode(0o755)).unwrap();
-        fs::remove_dir_all(&d).unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 }
