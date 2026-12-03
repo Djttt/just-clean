@@ -66,12 +66,15 @@ jobs:
           Compress-Archive -Path build/windows/x64/runner/Release/* `
             -DestinationPath "$env:RUNNER_TEMP\SpacePilotAI-$env:GITHUB_REF_NAME-windows-x64.zip"
 
-      - name: Inno Setup installer (runner 有 ISCC 才做)
+      - name: Inno Setup installer（可选；失败不阻塞 release）
         shell: pwsh
+        continue-on-error: true
         run: |
           $iscc = "C:/Program Files (x86)/Inno Setup 6/ISCC.exe"
-          if (Test-Path $iscc) { & $iscc packaging/windows/setup.iss }
-          else { Write-Host "ISCC 不存在，跳过安装包（zip 仍会上传）" }
+          if (Test-Path $iscc) {
+            & $iscc packaging/windows/setup.iss *>&1 | Tee-Object -FilePath iscc.log | Select-Object -Last 15
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value (Get-Content iscc.log -Raw)
+          } else { Write-Host "ISCC 不存在，跳过安装包（zip 仍会上传）" }
 
       - uses: softprops/action-gh-release@v2
         with:
