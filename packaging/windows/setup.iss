@@ -2,7 +2,7 @@
 ;
 ; 前置：
 ;   1. powershell ./scripts/build_windows.ps1
-;      → apps/desktop/build/windows/x64/release/（exe + dlls，含 frb cdylib）
+;      → apps/desktop/build/windows/x64/runner/Release/（exe + dlls，含 frb cdylib）
 ;   2. ISCC packaging\windows\setup.iss   （Inno Setup 6 编译器）
 ; 产物：dist\SpacePilotAI-<version>-win64-setup.exe
 ; 签名：CI 里在 ISCC 之前用 signtool 对 release 目录逐个签名，
@@ -37,7 +37,7 @@ Name: "default"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "..\..\..\apps\desktop\build\windows\x64\release\*"; \
+Source: "..\..\..\apps\desktop\build\windows\x64\runner\Release\*"; \
   DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

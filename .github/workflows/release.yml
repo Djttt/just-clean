@@ -60,7 +60,11 @@ jobs:
       - name: Zip build output
         working-directory: apps/desktop
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/release/* -DestinationPath "$env:RUNNER_TEMP\SpacePilotAI-$env:GITHUB_REF_NAME-windows-x64.zip"
+        run: |
+          # flutter windows 产物真实位置：build\windows\x64\runner\Release\
+          Get-ChildItem build/windows/x64/runner/Release | Select-Object -First 5 Name
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "$env:RUNNER_TEMP\SpacePilotAI-$env:GITHUB_REF_NAME-windows-x64.zip"
 
       - name: Inno Setup installer (runner 有 ISCC 才做)
         shell: pwsh
