@@ -50,6 +50,27 @@ void main() {
     expect(fakes.cleanup.quarantine.single.status, 'purged');
   });
 
+  testWidgets('trashed rows: label + hint, no restore/purge buttons', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: '/quarantine', withTrashedEntry: true);
+    await tester.pumpAndSettle();
+
+    // 「全部」视角看两条；qz 是系统回收站条目。
+    await tester.tap(find.byKey(const Key('q-filter-all')));
+    await tester.pumpAndSettle();
+    expect(find.text('系统回收站'), findsWidgets);
+    expect(find.byKey(const Key('q-trashed-hint-qz')), findsOneWidget);
+    expect(find.byKey(const Key('q-restore-qz')), findsNothing);
+    expect(find.byKey(const Key('q-purge-qz')), findsNothing);
+
+    // 专属过滤 chip。
+    await tester.tap(find.byKey(const Key('q-filter-trashed')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('q-trashed-hint-qz')), findsOneWidget);
+    expect(find.text('clip.mp4 · 2.0 KiB'), findsOneWidget);
+  });
+
   testWidgets('filter chips switch status view', (tester) async {
     await pumpApp(tester, location: '/quarantine');
     await tester.pumpAndSettle();

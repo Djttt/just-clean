@@ -5,3 +5,4 @@ edition.workspace = true
 
 [dependencies]
 duplicate = { path = "../duplicate" }
+trash = { workspace = true }

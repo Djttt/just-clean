@@ -73,6 +73,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiModelStatus dco_decode_api_model_status(dynamic raw);
 
   @protected
+  ApiProbeResult dco_decode_api_probe_result(dynamic raw);
+
+  @protected
   ApiQuarantineItem dco_decode_api_quarantine_item(dynamic raw);
 
   @protected
@@ -250,6 +253,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiModelStatus sse_decode_api_model_status(SseDeserializer deserializer);
+
+  @protected
+  ApiProbeResult sse_decode_api_probe_result(SseDeserializer deserializer);
 
   @protected
   ApiQuarantineItem sse_decode_api_quarantine_item(
@@ -471,6 +477,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_api_model_status(
     ApiModelStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_api_probe_result(
+    ApiProbeResult self,
     SseSerializer serializer,
   );
 

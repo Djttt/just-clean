@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `into_api_analysis`, `into_api_row`, `model_status_api`, `now_ms`, `open_conn`, `to_preview_item`, `to_quarantine_item`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -128,12 +128,14 @@ Future<ApiCleanupExecution> executeCleanup({
   required List<String> candidateIds,
   required String quarantineDir,
   required bool confirm,
+  required String mode,
 }) => RustLib.instance.api.crateApiExecuteCleanup(
   dbPath: dbPath,
   taskId: taskId,
   candidateIds: candidateIds,
   quarantineDir: quarantineDir,
   confirm: confirm,
+  mode: mode,
 );
 
 /// 隔离区列表（`status` 过滤，如 "quarantined"；空 = 全部）。
@@ -235,6 +237,10 @@ Future<ApiModelStatus> aiModelStatus() =>
 /// 下载默认本地模型（sha256 校验 + 原子落位）。
 Future<ApiModelStatus> aiDownloadModel() =>
     RustLib.instance.api.crateApiAiDownloadModel();
+
+/// 探测目录可读/可写（可写 = 真实试写探针文件）。
+Future<ApiProbeResult> probeDirectory({required String path}) =>
+    RustLib.instance.api.crateApiProbeDirectory(path: path);
 
 /// Agent 对话回复。
 class ApiAgentReply {
@@ -463,6 +469,9 @@ class ApiCleanupCandidate {
 class ApiCleanupExecution {
   final String planId;
   final String operationId;
+
+  /// quarantine | native_trash（Sprint 6）
+  final String operationType;
   final String status;
   final PlatformInt64 quarantinedCount;
   final PlatformInt64 failedCount;
@@ -472,6 +481,7 @@ class ApiCleanupExecution {
   const ApiCleanupExecution({
     required this.planId,
     required this.operationId,
+    required this.operationType,
     required this.status,
     required this.quarantinedCount,
     required this.failedCount,
@@ -483,6 +493,7 @@ class ApiCleanupExecution {
   int get hashCode =>
       planId.hashCode ^
       operationId.hashCode ^
+      operationType.hashCode ^
       status.hashCode ^
       quarantinedCount.hashCode ^
       failedCount.hashCode ^
@@ -496,6 +507,7 @@ class ApiCleanupExecution {
           runtimeType == other.runtimeType &&
           planId == other.planId &&
           operationId == other.operationId &&
+          operationType == other.operationType &&
           status == other.status &&
           quarantinedCount == other.quarantinedCount &&
           failedCount == other.failedCount &&
@@ -884,7 +896,47 @@ class ApiModelStatus {
           sizeBytes == other.sizeBytes;
 }
 
-/// 隔离区条目。`status`: quarantined | restored | purged。
+/// 目录权限实测结果（扫描页授权预检）。
+class ApiProbeResult {
+  final String path;
+  final bool exists;
+  final bool isDir;
+  final bool readable;
+  final bool writable;
+  final String message;
+
+  const ApiProbeResult({
+    required this.path,
+    required this.exists,
+    required this.isDir,
+    required this.readable,
+    required this.writable,
+    required this.message,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      exists.hashCode ^
+      isDir.hashCode ^
+      readable.hashCode ^
+      writable.hashCode ^
+      message.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiProbeResult &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          exists == other.exists &&
+          isDir == other.isDir &&
+          readable == other.readable &&
+          writable == other.writable &&
+          message == other.message;
+}
+
+/// 隔离区条目。`status`: quarantined | restored | purged | trashed。
 class ApiQuarantineItem {
   final String id;
   final String operationId;

@@ -106,6 +106,7 @@ void main() {
   });
 
   testWidgets('设置页保存 AI 配置（双协议 + key）', (tester) async {
+    bigSurface(tester);
     final fakes = await pumpApp(tester, location: '/settings');
     await tester.pumpAndSettle();
 

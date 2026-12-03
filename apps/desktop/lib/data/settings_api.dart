@@ -7,6 +7,8 @@ import 'scan_api.dart' show defaultDbPath;
 abstract final class SettingKeys {
   static const scanDefaultRoot = 'scan.default_root';
   static const quarantineDir = 'cleanup.quarantine_dir';
+  /// quarantine | native_trash（Sprint 6）。
+  static const cleanupMode = 'cleanup.mode';
   // Sprint 5: ai.provider / ai.base_url / ai.model / ai.api_key / ai.cloud_enabled
 }
 

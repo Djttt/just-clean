@@ -122,3 +122,15 @@ flutter run -d linux                   # 需要 §2 的 GTK/cmake
   `Notifier` + `NotifierProvider`（见 `features/scan/scan_controller.dart`）。
 - P0 CLI（`crates/cli`，`just-clean scan`）仍可独立使用；
   其逻辑将随 Sprint 2/3 逐步迁入 `crates/core/*`。
+
+
+## 跨平台构建与 CI（Sprint 6）
+
+- `./scripts/build_rust.sh`：release 编 Rust 核心（`crates/ffi` cdylib）。
+- `./scripts/build_macos.sh` / `./scripts/build_windows.ps1`：对应平台
+  `flutter build`；平台语义（回收站/权限）见 `docs/PLATFORM.md`。
+- CI：`.github/workflows/ci.yml`，ubuntu/macOS/Windows 矩阵跑
+  `cargo test --workspace` + `flutter analyze` + `flutter test`；
+  Dart FFI 集成测试仍由 `SPACEPILOT_FFI_LIB` 门控。
+- 系统回收站模式：设置 → 清理方式（默认「移入隔离区」，可选
+  「移入系统回收站」= macOS 废纸篓 / Windows 回收站 / Linux freedesktop）。

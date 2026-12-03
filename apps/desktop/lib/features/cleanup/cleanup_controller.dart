@@ -40,11 +40,21 @@ class CleanupController extends Notifier<CleanupUiState> {
   CleanupRepository get _repo => ref.read(cleanupRepositoryProvider);
   String get _db => defaultDbPath();
 
-  /// 隔离区目录：设置覆盖 > 默认。
-  String get _quarantineDir {
-    final map = ref.read(settingsMapProvider).value;
-    final dir = map?[SettingKeys.quarantineDir];
-    return (dir == null || dir.isEmpty) ? defaultQuarantineDir() : dir;
+  /// 读取设置（await 懒 FutureProvider：直接 `.value` 在没人看设置页时为
+  /// null，会把用户配置的隔离区目录/清理方式静默忽略）。
+  Future<(String dir, String mode)> _loadPrefs() async {
+    Map<String, String> map = const {};
+    try {
+      map = await ref.read(settingsMapProvider.future);
+    } catch (_) {
+      // 读失败用默认值。
+    }
+    final dir = map[SettingKeys.quarantineDir];
+    final mode = map[SettingKeys.cleanupMode];
+    return (
+      (dir == null || dir.isEmpty) ? defaultQuarantineDir() : dir,
+      (mode == null || mode.isEmpty) ? 'quarantine' : mode,
+    );
   }
 
   @override
@@ -85,12 +95,14 @@ class CleanupController extends Notifier<CleanupUiState> {
   Future<bool> execute(String taskId, List<String> candidateIds) async {
     state = state.copyWith(busy: true, clearError: true);
     try {
+      final (dir, mode) = await _loadPrefs();
       final ex = await _repo.executeCleanup(
         dbPath: _db,
         taskId: taskId,
         candidateIds: candidateIds,
-        quarantineDir: _quarantineDir,
+        quarantineDir: dir,
         confirm: true,
+        mode: mode,
       );
       state = state.copyWith(
         busy: false,

@@ -30,6 +30,9 @@ abstract class ScanRepository {
   /// 最近一次 completed 扫描（冷启动恢复会话，Sprint 4）。
   Future<frb.ApiTaskSummary?> getLatestScanTask({required String dbPath});
 
+  /// 目录权限实测（Sprint 6 授权预检）。
+  Future<frb.ApiProbeResult> probeDirectory(String path);
+
   Future<void> pauseScan(String taskId);
   Future<void> resumeScan(String taskId);
   Future<void> cancelScan(String taskId);
@@ -52,6 +55,10 @@ class FrbScanRepository implements ScanRepository {
   @override
   Future<frb.ApiTaskSummary?> getLatestScanTask({required String dbPath}) =>
       frb.getLatestScanTask(dbPath: dbPath);
+
+  @override
+  Future<frb.ApiProbeResult> probeDirectory(String path) =>
+      frb.probeDirectory(path: path);
 
   @override
   Future<void> pauseScan(String taskId) => frb.pauseScan(taskId: taskId);

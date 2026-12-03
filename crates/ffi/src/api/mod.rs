@@ -411,6 +411,8 @@ pub struct ApiCleanupFailure {
 pub struct ApiCleanupExecution {
     pub plan_id: String,
     pub operation_id: String,
+    /// quarantine | native_trash（Sprint 6）
+    pub operation_type: String,
     pub status: String,
     pub quarantined_count: i64,
     pub failed_count: i64,
@@ -418,7 +420,7 @@ pub struct ApiCleanupExecution {
     pub failures: Vec<ApiCleanupFailure>,
 }
 
-/// 隔离区条目。`status`: quarantined | restored | purged。
+/// 隔离区条目。`status`: quarantined | restored | purged | trashed。
 #[frb]
 #[derive(Debug, Clone)]
 pub struct ApiQuarantineItem {
@@ -498,19 +500,24 @@ pub async fn execute_cleanup(
     candidate_ids: Vec<String>,
     quarantine_dir: String,
     confirm: bool,
+    mode: String,
 ) -> Result<ApiCleanupExecution, String> {
+    let mode = cleaner::CleanupMode::parse(&mode)
+        .ok_or_else(|| format!("未知清理方式: {mode}"))?;
     let mut conn = open_conn(&db_path)?;
-    let ex = cleaner::execute(
+    let ex = cleaner::execute_with_mode(
         &mut conn,
         &task_id,
         &candidate_ids,
         std::path::Path::new(&quarantine_dir),
+        mode,
         confirm,
     )
     .map_err(|e| e.to_string())?;
     Ok(ApiCleanupExecution {
         plan_id: ex.plan_id,
         operation_id: ex.operation_id,
+        operation_type: ex.operation_type,
         status: ex.status,
         quarantined_count: ex.quarantined_count as i64,
         failed_count: ex.failed_count as i64,
@@ -829,6 +836,33 @@ pub async fn ai_download_model() -> Result<ApiModelStatus, String> {
     .map_err(|e| e.to_string())?
 }
 
+// ============ 平台探测（Sprint 6） ============
+
+/// 目录权限实测结果（扫描页授权预检）。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiProbeResult {
+    pub path: String,
+    pub exists: bool,
+    pub is_dir: bool,
+    pub readable: bool,
+    pub writable: bool,
+    pub message: String,
+}
+
+/// 探测目录可读/可写（可写 = 真实试写探针文件）。
+pub async fn probe_directory(path: String) -> Result<ApiProbeResult, String> {
+    let r = platform_common::probe_directory(&path);
+    Ok(ApiProbeResult {
+        path: r.path,
+        exists: r.exists,
+        is_dir: r.is_dir,
+        readable: r.readable,
+        writable: r.writable,
+        message: r.message,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1069,6 +1103,7 @@ mod tests {
             ids.clone(),
             dir.join("quarantine").to_string_lossy().into_owned(),
             false,
+            "quarantine".into(),
         )
         .await
         .unwrap_err();
@@ -1080,6 +1115,7 @@ mod tests {
             ids.clone(),
             dir.join("quarantine").to_string_lossy().into_owned(),
             true,
+            "quarantine".into(),
         )
         .await
         .unwrap();
@@ -1258,6 +1294,99 @@ mod tests {
 
         // 未知文件 → 明确错误。
         assert!(ai_analyze_file(db.clone(), "ghost".into()).await.is_err());
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Sprint 6 真实系统回收站端到端（Linux=freedesktop；mac/win 见
+    /// docs/PLATFORM.md 真机清单）。走真实 `SystemTrash`，非注入。
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn native_trash_api_end_to_end() {
+        use std::time::{Duration, Instant};
+
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join("target")
+            .join(format!("jc-ffi-trash-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let tree = dir.join("tree");
+        std::fs::create_dir_all(tree.join("app/.cache")).unwrap();
+        std::fs::write(tree.join("app/.cache/blob.bin"), vec![b'B'; 128]).unwrap();
+        let db = dir.join("spacepilot.db").to_string_lossy().into_owned();
+
+        let id = start_scan(db.clone(), vec![tree.to_string_lossy().into_owned()], None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        loop {
+            let s = get_scan_snapshot(id.clone()).expect("task registered");
+            if task_manager::status::is_terminal(&s.status) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scan stuck: {s:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        run_analysis(db.clone(), id.clone(), Some(1), Some(1 << 30))
+            .await
+            .unwrap();
+        let cands = get_cleanup_candidates(db.clone(), id.clone(), None, None)
+            .await
+            .unwrap();
+        let blob = cands
+            .iter()
+            .find(|c| c.name == "blob.bin")
+            .expect("cache candidate");
+
+        // 未知模式 → 明确错误。
+        assert!(execute_cleanup(
+            db.clone(),
+            id.clone(),
+            vec![blob.id.clone()],
+            dir.join("quarantine").to_string_lossy().into_owned(),
+            true,
+            "shred".into(),
+        )
+        .await
+        .unwrap_err()
+        .contains("未知清理方式"));
+
+        let ex = execute_cleanup(
+            db.clone(),
+            id.clone(),
+            vec![blob.id.clone()],
+            dir.join("quarantine").to_string_lossy().into_owned(),
+            true,
+            "native_trash".into(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(ex.operation_type, "native_trash");
+        assert_eq!(ex.status, "completed", "失败明细: {:?}", ex.failures);
+        assert!(!tree.join("app/.cache/blob.bin").exists());
+        assert!(
+            !dir.join("quarantine").join("blob.bin").exists(),
+            "不该落在自家隔离区"
+        );
+
+        let q = list_quarantine(db.clone(), Some("trashed".into()), None)
+            .await
+            .unwrap();
+        assert_eq!(q.len(), 1);
+        assert_eq!(q[0].quarantine_path, None);
+
+        // 恢复归系统 UI 管。
+        let err = restore_quarantine(db.clone(), q[0].id.clone())
+            .await
+            .unwrap_err();
+        assert!(err.contains("系统回收站"), "实得 {err}");
+
+        let ops = list_cleanup_operations(db.clone(), None).await.unwrap();
+        assert_eq!(ops[0].operation_type, "native_trash");
+
+        // 权限探测端点。
+        let probe = probe_directory("/usr".into()).await.unwrap();
+        assert!(probe.exists && probe.is_dir && probe.readable);
+        let ghost = probe_directory("/jc/ghost/dir".into()).await.unwrap();
+        assert!(!ghost.exists && !ghost.readable);
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

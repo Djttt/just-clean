@@ -292,7 +292,8 @@ pub fn insert_quarantine_item(
     id: &str,
     operation_id: &str,
     original_path: &str,
-    quarantine_path: &str,
+    // 隔离区路径；系统回收站模式（status="trashed"）传 None。
+    quarantine_path: Option<&str>,
     file_size: i64,
     file_hash: Option<&str>,
     original_file_id: Option<&str>,
@@ -457,7 +458,7 @@ mod tests {
                 &format!("q{i}"),
                 "o1",
                 &format!("/orig/{i}.bin"),
-                &format!("/q/q{i}-{i}.bin"),
+                Some(&format!("/q/q{i}-{i}.bin")),
                 10 + i as i64,
                 Some("abcd"),
                 Some("ino1"),
@@ -466,12 +467,22 @@ mod tests {
             )
             .unwrap();
         }
-        assert_eq!(fetch_quarantine_items(&conn, None, 50).unwrap().len(), 3);
+        // 系统回收站模式：quarantine_path = NULL，status = trashed。
+        insert_quarantine_item(
+            &conn, "qtr", "o1", "/orig/trash.bin", None, 7, Some("ff"), Some("ino9"),
+            "trashed", 130,
+        )
+        .unwrap();
+        let trashed = get_quarantine_item(&conn, "qtr").unwrap().unwrap();
+        assert_eq!(trashed.status, "trashed");
+        assert_eq!(trashed.quarantine_path, None);
+
+        assert_eq!(fetch_quarantine_items(&conn, None, 50).unwrap().len(), 4);
         let q = fetch_quarantine_items(&conn, Some("quarantined"), 50).unwrap();
         assert_eq!(q.len(), 1);
         assert_eq!(q[0].id, "q0");
-        // 倒序：最新隔离在前。
-        assert_eq!(fetch_quarantine_items(&conn, None, 50).unwrap()[0].id, "q2");
+        // 倒序：最新隔离在前（qtr quarantined_at=130 最大）。
+        assert_eq!(fetch_quarantine_items(&conn, None, 50).unwrap()[0].id, "qtr");
 
         update_quarantine_status(&conn, "q0", "restored", Some(200)).unwrap();
         let got = get_quarantine_item(&conn, "q0").unwrap().unwrap();
@@ -489,7 +500,7 @@ mod tests {
             "q1",
             "missing-op",
             "/a",
-            "/q/a",
+            Some("/q/a"),
             1,
             None,
             None,

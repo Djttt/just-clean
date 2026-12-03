@@ -17,6 +17,7 @@ task_manager = { path = "../core/task_manager" }
 analyzer = { path = "../core/analyzer" }
 cleaner = { path = "../core/cleaner" }
 ai_runtime = { path = "../core/ai_runtime" }
+platform_common = { path = "../platform/platform_common" }
 tokio = { workspace = true }
 
 [dev-dependencies]

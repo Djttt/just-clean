@@ -2,12 +2,29 @@
 //!
 //! 只做「移动 / 复制后删源 / 单文件删除」，绝不递归删除用户目录
 //! （Claude.md：不要自行递归删除用户目录来模拟回收站）。
-//! macOS Trash / Windows Recycle Bin 的平台适配在 Sprint 6 替换本模块
-//! 的 `move` 语义，DB 记录结构不变。
+//! Sprint 6 起支持系统回收站（macOS Trash / Windows Recycle Bin，Linux
+//! freedesktop）：`TrashMover` trait 注入式抽象，真实实现 `SystemTrash`
+//! 走 `trash` crate；DB 记录结构不变（status="trashed"，quarantine_path=NULL）。
 
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
+
+/// 系统回收站搬运抽象（注入式：生产 `SystemTrash`，测试 fake）。
+pub trait TrashMover {
+    /// 把文件移入操作系统回收站；失败返回用户可读原因。
+    fn move_to_trash(&self, path: &Path) -> Result<(), String>;
+}
+
+/// 真实实现：trash crate（macOS=Finder API，Windows=IFileOperation，
+/// Linux=freedesktop Trash 规范，纯 Rust 无需 dbus）。
+pub struct SystemTrash;
+
+impl TrashMover for SystemTrash {
+    fn move_to_trash(&self, path: &Path) -> Result<(), String> {
+        trash::delete(path).map_err(|e| format!("移入系统回收站失败：{e}"))
+    }
+}
 
 /// 把 `src` 移入隔离区 `<root>/<item_id>__<file_name>`，返回隔离后路径。
 ///
@@ -187,5 +204,20 @@ mod tests {
             "内容对不上必须拒绝"
         );
         fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// 真实系统回收站冒烟（Linux=freedesktop，与 $HOME 的 Trash 同文件系统）。
+    /// mac/win 的回收站交互留给 CI/真机验证（见 docs/PLATFORM.md），这里不跑，
+    /// 避免 headless runner 上 Finder/Explorer 抖动带来的假失败。
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn system_trash_smoke_removes_source_on_freedesktop() {
+        let d = dir("trash-smoke");
+        let f = d.join("src/passed.bin");
+        fs::write(&f, b"to trash").unwrap();
+
+        SystemTrash.move_to_trash(&f).expect("freedesktop trash 应可用");
+        assert!(!f.exists(), "文件应已进入 ~/.local/share/Trash");
+        let _ = fs::remove_dir_all(&d);
     }
 }

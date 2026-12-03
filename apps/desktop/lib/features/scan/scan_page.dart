@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/scan_api.dart';
 import '../../data/settings_api.dart';
 import '../../shared/utils/format.dart';
+import '../../src/rust/api.dart' as frb;
 import '../session/session_controller.dart';
 import 'scan_controller.dart';
 
@@ -19,6 +20,22 @@ class ScanPage extends ConsumerStatefulWidget {
 
 class _ScanPageState extends ConsumerState<ScanPage> {
   late final TextEditingController _rootCtrl;
+  frb.ApiProbeResult? _probe;
+  String? _probeError;
+
+  Future<void> _probeDir() async {
+    final path = _rootCtrl.text.trim();
+    setState(() {
+      _probe = null;
+      _probeError = null;
+    });
+    try {
+      final r = await ref.read(scanRepositoryProvider).probeDirectory(path);
+      if (mounted) setState(() => _probe = r);
+    } catch (e) {
+      if (mounted) setState(() => _probeError = '探测失败：$e');
+    }
+  }
 
   @override
   void initState() {
@@ -79,7 +96,15 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  IconButton(
+                    key: const Key('scan-probe-button'),
+                    icon: const Icon(Icons.fact_check_outlined),
+                    tooltip: '测试权限',
+                    onPressed: state.active || state.starting
+                        ? null
+                        : _probeDir,
+                  ),
+                  const SizedBox(width: 4),
                   FilledButton(
                     key: const Key('scan-start-button'),
                     onPressed: (state.active || state.starting)
@@ -89,6 +114,21 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                   ),
                 ],
               ),
+              if (_probe != null || _probeError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _probeError ??
+                        '权限检测：${_probe!.message}'
+                            '${_probe!.exists ? '' : '（目录不存在）'}',
+                    key: const Key('scan-probe-result'),
+                    style: TextStyle(
+                      color: (_probe?.readable ?? false)
+                          ? const Color(0xFF1B7F3B)
+                          : scheme.error,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [

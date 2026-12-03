@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spacepilot_desktop/features/scan/scan_controller.dart';
 
+import 'package:spacepilot_desktop/src/rust/api.dart';
+
 import 'test_fakes.dart';
 
 void main() {
@@ -112,6 +114,28 @@ void main() {
     expect(find.text('扫描结果'), findsOneWidget);
     expect(find.textContaining('哈希 3 个'), findsOneWidget);
     expect(find.textContaining('清理候选 3 项'), findsOneWidget);
+  });
+
+  testWidgets('probe button reports permissions', (tester) async {
+    final fakes = await pumpApp(tester, location: '/scan');
+    await tester.tap(find.byKey(const Key('scan-probe-button')));
+    await tester.pumpAndSettle();
+    expect(fakes.scan.probeCount, 1);
+    expect(find.textContaining('权限检测：可读可写'), findsOneWidget);
+
+    // 不可读目录 → 红色提示文案。
+    fakes.scan.probe = const ApiProbeResult(
+      path: '/nope',
+      exists: false,
+      isDir: false,
+      readable: false,
+      writable: false,
+      message: '目录不可访问：No such file or directory (os error 2)',
+    );
+    await tester.tap(find.byKey(const Key('scan-probe-button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('权限检测：目录不可访问'), findsOneWidget);
+    expect(find.textContaining('目录不存在'), findsOneWidget);
   });
 
   testWidgets('analysis failure stays on scan page with error', (tester) async {

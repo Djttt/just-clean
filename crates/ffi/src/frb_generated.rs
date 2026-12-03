@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1813384903;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1358209536;
 
 // Section: executor
 
@@ -366,6 +366,7 @@ fn wire__crate__api__execute_cleanup_impl(
             let api_candidate_ids = <Vec<String>>::sse_decode(&mut deserializer);
             let api_quarantine_dir = <String>::sse_decode(&mut deserializer);
             let api_confirm = <bool>::sse_decode(&mut deserializer);
+            let api_mode = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, String>(
@@ -376,6 +377,7 @@ fn wire__crate__api__execute_cleanup_impl(
                             api_candidate_ids,
                             api_quarantine_dir,
                             api_confirm,
+                            api_mode,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -879,6 +881,42 @@ fn wire__crate__api__preview_cleanup_impl(
         },
     )
 }
+fn wire__crate__api__probe_directory_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "probe_directory",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::probe_directory(api_path).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__purge_quarantine_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1237,6 +1275,7 @@ impl SseDecode for crate::api::ApiCleanupExecution {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_planId = <String>::sse_decode(deserializer);
         let mut var_operationId = <String>::sse_decode(deserializer);
+        let mut var_operationType = <String>::sse_decode(deserializer);
         let mut var_status = <String>::sse_decode(deserializer);
         let mut var_quarantinedCount = <i64>::sse_decode(deserializer);
         let mut var_failedCount = <i64>::sse_decode(deserializer);
@@ -1245,6 +1284,7 @@ impl SseDecode for crate::api::ApiCleanupExecution {
         return crate::api::ApiCleanupExecution {
             plan_id: var_planId,
             operation_id: var_operationId,
+            operation_type: var_operationType,
             status: var_status,
             quarantined_count: var_quarantinedCount,
             failed_count: var_failedCount,
@@ -1442,6 +1482,26 @@ impl SseDecode for crate::api::ApiModelStatus {
             downloaded: var_downloaded,
             path: var_path,
             size_bytes: var_sizeBytes,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ApiProbeResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_exists = <bool>::sse_decode(deserializer);
+        let mut var_isDir = <bool>::sse_decode(deserializer);
+        let mut var_readable = <bool>::sse_decode(deserializer);
+        let mut var_writable = <bool>::sse_decode(deserializer);
+        let mut var_message = <String>::sse_decode(deserializer);
+        return crate::api::ApiProbeResult {
+            path: var_path,
+            exists: var_exists,
+            is_dir: var_isDir,
+            readable: var_readable,
+            writable: var_writable,
+            message: var_message,
         };
     }
 }
@@ -1854,12 +1914,13 @@ fn pde_ffi_dispatcher_primary_impl(
         20 => wire__crate__api__list_quarantine_impl(port, ptr, rust_vec_len, data_len),
         21 => wire__crate__api__pause_scan_impl(port, ptr, rust_vec_len, data_len),
         22 => wire__crate__api__preview_cleanup_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__purge_quarantine_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__restore_quarantine_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__resume_scan_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__run_analysis_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__set_setting_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__start_scan_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__probe_directory_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__purge_quarantine_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__restore_quarantine_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__resume_scan_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__run_analysis_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__set_setting_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__start_scan_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2003,6 +2064,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::ApiCleanupExecution {
         [
             self.plan_id.into_into_dart().into_dart(),
             self.operation_id.into_into_dart().into_dart(),
+            self.operation_type.into_into_dart().into_dart(),
             self.status.into_into_dart().into_dart(),
             self.quarantined_count.into_into_dart().into_dart(),
             self.failed_count.into_into_dart().into_dart(),
@@ -2241,6 +2303,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::ApiModelStatus> for crate::ap
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ApiProbeResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.exists.into_into_dart().into_dart(),
+            self.is_dir.into_into_dart().into_dart(),
+            self.readable.into_into_dart().into_dart(),
+            self.writable.into_into_dart().into_dart(),
+            self.message.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ApiProbeResult {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ApiProbeResult> for crate::api::ApiProbeResult {
+    fn into_into_dart(self) -> crate::api::ApiProbeResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::ApiQuarantineItem {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2405,6 +2487,7 @@ impl SseEncode for crate::api::ApiCleanupExecution {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.plan_id, serializer);
         <String>::sse_encode(self.operation_id, serializer);
+        <String>::sse_encode(self.operation_type, serializer);
         <String>::sse_encode(self.status, serializer);
         <i64>::sse_encode(self.quarantined_count, serializer);
         <i64>::sse_encode(self.failed_count, serializer);
@@ -2526,6 +2609,18 @@ impl SseEncode for crate::api::ApiModelStatus {
         <bool>::sse_encode(self.downloaded, serializer);
         <Option<String>>::sse_encode(self.path, serializer);
         <Option<i64>>::sse_encode(self.size_bytes, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ApiProbeResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <bool>::sse_encode(self.exists, serializer);
+        <bool>::sse_encode(self.is_dir, serializer);
+        <bool>::sse_encode(self.readable, serializer);
+        <bool>::sse_encode(self.writable, serializer);
+        <String>::sse_encode(self.message, serializer);
     }
 }
 

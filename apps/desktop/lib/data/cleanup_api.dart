@@ -21,13 +21,15 @@ abstract class CleanupRepository {
     required List<String> candidateIds,
   });
 
-  /// 执行清理（移入隔离区）；`confirm` 必须来自用户确认。
+  /// 执行清理；`confirm` 必须来自用户确认。
+  /// `mode`: quarantine（默认，自家隔离区）| native_trash（系统回收站，Sprint 6）。
   Future<frb.ApiCleanupExecution> executeCleanup({
     required String dbPath,
     required String taskId,
     required List<String> candidateIds,
     required String quarantineDir,
     required bool confirm,
+    String mode = 'quarantine',
   });
 
   /// 隔离区列表（`status` 过滤，null = 全部）。
@@ -78,12 +80,14 @@ class FrbCleanupRepository implements CleanupRepository {
     required List<String> candidateIds,
     required String quarantineDir,
     required bool confirm,
+    String mode = 'quarantine',
   }) => frb.executeCleanup(
     dbPath: dbPath,
     taskId: taskId,
     candidateIds: candidateIds,
     quarantineDir: quarantineDir,
     confirm: confirm,
+    mode: mode,
   );
 
   @override

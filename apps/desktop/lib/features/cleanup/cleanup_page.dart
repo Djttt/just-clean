@@ -212,7 +212,9 @@ class _CleanupPageState extends ConsumerState<CleanupPage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '清理完成：隔离 ${ex.quarantinedCount.toInt()} 个文件 · '
+                              '清理完成：'
+                              '${ex.operationType == 'native_trash' ? '移入系统回收站' : '隔离'} '
+                              '${ex.quarantinedCount.toInt()} 个文件 · '
                               '释放约 ${formatBytes(ex.actualBytes.toInt())}'
                               '${ex.failedCount.toInt() > 0 ? ' · ${ex.failedCount.toInt()} 项失败' : ''}',
                               style:

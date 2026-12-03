@@ -67,6 +67,17 @@ class FakeDiskRepository implements DiskRepository {
 class FakeScanRepository implements ScanRepository {
   FakeScanRepository({this.script = const [], this.latestTask});
 
+  /// probeDirectory 返回值（测试可替换）。
+  ApiProbeResult probe = const ApiProbeResult(
+    path: '/home/test',
+    exists: true,
+    isDir: true,
+    readable: true,
+    writable: true,
+    message: '可读可写',
+  );
+  int probeCount = 0;
+
   /// getSnapshot 依脚本推进（模拟 Rust 侧状态机）。
   final List<ApiScanSnapshot> script;
   ApiTaskSummary? latestTask;
@@ -96,6 +107,12 @@ class FakeScanRepository implements ScanRepository {
   @override
   Future<ApiTaskSummary?> getLatestScanTask({required String dbPath}) async =>
       latestTask;
+
+  @override
+  Future<ApiProbeResult> probeDirectory(String path) async {
+    probeCount++;
+    return probe;
+  }
 
   @override
   Future<void> pauseScan(String taskId) async => lastPaused = taskId;
@@ -258,7 +275,30 @@ class FakeAnalysisRepository implements AnalysisRepository {
 }
 
 class FakeCleanupRepository implements CleanupRepository {
+  FakeCleanupRepository({this.withTrashedEntry = false}) {
+    if (withTrashedEntry) {
+      quarantine = [
+        ...quarantine,
+        ApiQuarantineItem(
+          id: 'qz',
+          operationId: 'op1',
+          originalPath: '/home/test/Movies/clip.mp4',
+          quarantinePath: null,
+          fileSize: 2048,
+          fileHash: 'cd' * 32,
+          status: 'trashed',
+          quarantinedAt: 1700000005000,
+          restoredAt: null,
+        ),
+      ];
+    }
+  }
+
+  /// true 时隔离区里额外有一条「系统回收站」记录（Sprint 6）。
+  final bool withTrashedEntry;
+
   List<String> lastExecuteIds = const [];
+  String lastMode = 'quarantine';
   int executeCount = 0;
   List<ApiQuarantineItem> quarantine = [
     ApiQuarantineItem(
@@ -317,12 +357,15 @@ class FakeCleanupRepository implements CleanupRepository {
     required List<String> candidateIds,
     required String quarantineDir,
     required bool confirm,
+    String mode = 'quarantine',
   }) async {
     executeCount++;
     lastExecuteIds = candidateIds;
-    return ApiCleanupExecution(
+    lastMode = mode;
+    return frb.ApiCleanupExecution(
       planId: 'plan-1',
       operationId: 'op-${executeCount.toString().padLeft(2, '0')}',
+      operationType: mode,
       status: 'completed',
       quarantinedCount: candidateIds.length,
       failedCount: 0,
@@ -521,13 +564,14 @@ class AppFakes {
     Map<String, String>? settings,
     bool failAiSummary = false,
     bool aiCloudStyle = false,
+    bool withTrashedEntry = false,
   }) : disk = FakeDiskRepository(disks),
        scan = FakeScanRepository(
          script: scanScript ?? const [],
          latestTask: latestTask,
        ),
        analysis = FakeAnalysisRepository(fail: failAnalysis),
-       cleanup = FakeCleanupRepository(),
+       cleanup = FakeCleanupRepository(withTrashedEntry: withTrashedEntry),
        settingsRepo = FakeSettingsRepository(settings),
        ai = FakeAiRepository(
          failSummary: failAiSummary,
@@ -552,6 +596,7 @@ Future<AppFakes> pumpApp(
   Map<String, String>? settings,
   bool failAiSummary = false,
   bool aiCloudStyle = false,
+  bool withTrashedEntry = false,
 }) async {
   final fakes = AppFakes(
     disks: disks,
@@ -561,6 +606,7 @@ Future<AppFakes> pumpApp(
     settings: settings,
     failAiSummary: failAiSummary,
     aiCloudStyle: aiCloudStyle,
+    withTrashedEntry: withTrashedEntry,
   );
   await tester.pumpWidget(
     ProviderScope(

@@ -5,6 +5,7 @@ import '../../data/cleanup_api.dart' show defaultQuarantineDir;
 import '../../data/scan_api.dart' show defaultDbPath, defaultScanRoot;
 import '../../data/settings_api.dart';
 import 'ai_settings_card.dart';
+import 'cleanup_mode_card.dart';
 
 /// 设置页（Sprint 4）：默认扫描目录 / 隔离区目录 / 数据库信息。
 /// AI 相关设置在 Sprint 5 追加。
@@ -143,6 +144,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 24),
+          // Sprint 6：清理方式。
+          const CleanupModeCard(),
           const SizedBox(height: 24),
           // Sprint 5：AI 设置区块。
           const AiSettingsCard(),

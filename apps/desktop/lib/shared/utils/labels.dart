@@ -37,6 +37,7 @@ String quarantineStatusLabel(String wire) => switch (wire) {
   'quarantined' => '隔离中',
   'restored' => '已恢复',
   'purged' => '已删除',
+  'trashed' => '系统回收站',
   _ => wire,
 };
 

@@ -14,8 +14,46 @@ use database::cleanup_store::{self, CandidateCheckRow};
 use rusqlite::Connection;
 use thiserror::Error;
 
-/// 当前唯一支持的动作：移入隔离区（彻底删除 = purge 隔离项）。
+/// 移入隔离区（默认模式；彻底删除 = purge 隔离项）。
 pub const ACTION_QUARANTINE: &str = "quarantine";
+/// 移入系统回收站（Sprint 6：macOS Trash / Windows Recycle Bin / Linux freedesktop）。
+/// 恢复与 purge 由系统 UI 负责，本应用的隔离区页只展示。
+pub const ACTION_NATIVE_TRASH: &str = "native_trash";
+
+/// 清理方式（用户级设置 `cleanup.mode`）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CleanupMode {
+    /// 自家隔离区：可恢复、可彻底删除（默认）。
+    Quarantine,
+    /// 系统回收站：记录 status="trashed"、quarantine_path=NULL。
+    NativeTrash,
+}
+
+impl CleanupMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CleanupMode::Quarantine => ACTION_QUARANTINE,
+            CleanupMode::NativeTrash => ACTION_NATIVE_TRASH,
+        }
+    }
+
+    /// 隔离项 / 候选 / 计划项的行内状态。
+    fn item_status(self) -> &'static str {
+        match self {
+            CleanupMode::Quarantine => "quarantined",
+            CleanupMode::NativeTrash => "trashed",
+        }
+    }
+
+    /// 宽松解析（空串 = 默认隔离区）；未知值返回 None 由调用方报错。
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_lowercase().as_str() {
+            "" | "quarantine" => Some(CleanupMode::Quarantine),
+            "native_trash" | "trash" | "recycle_bin" => Some(CleanupMode::NativeTrash),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Debug, Error)]
 pub enum CleanError {
@@ -216,6 +254,8 @@ pub struct Failure {
 pub struct Execution {
     pub plan_id: String,
     pub operation_id: String,
+    /// quarantine | native_trash
+    pub operation_type: String,
     /// completed | partial | failed
     pub status: String,
     pub quarantined_count: usize,
@@ -224,14 +264,54 @@ pub struct Execution {
     pub failures: Vec<Failure>,
 }
 
-/// 执行清理：持久化计划（confirmed）+ 操作日志（running），逐项
-/// 「再校验 → 记录哈希 → 移入隔离区 → 落库」。单项失败不中断整批，
-/// 最终按结果收敛为 completed / partial / failed。
+/// 执行清理（默认隔离区模式，Sprint 3 语义）：见 [`execute_with_mode`]。
 pub fn execute(
     conn: &mut Connection,
     task_id: &str,
     candidate_ids: &[String],
     quarantine_root: &Path,
+    confirm: bool,
+) -> Result<Execution, CleanError> {
+    execute_with_mode(
+        conn,
+        task_id,
+        candidate_ids,
+        quarantine_root,
+        CleanupMode::Quarantine,
+        confirm,
+    )
+}
+
+/// 按清理方式执行（系统回收站用真实 `SystemTrash`）。
+pub fn execute_with_mode(
+    conn: &mut Connection,
+    task_id: &str,
+    candidate_ids: &[String],
+    quarantine_root: &Path,
+    mode: CleanupMode,
+    confirm: bool,
+) -> Result<Execution, CleanError> {
+    execute_with(
+        conn,
+        task_id,
+        candidate_ids,
+        quarantine_root,
+        mode,
+        &quarantine::SystemTrash,
+        confirm,
+    )
+}
+
+/// 持久化计划（confirmed）+ 操作日志（running），逐项「再校验 → 记录哈希 →
+/// 移入隔离区/系统回收站 → 落库」。单项失败不中断整批，最终按结果收敛为
+/// completed / partial / failed。`mover` 注入式，测试不碰真实回收站。
+pub fn execute_with(
+    conn: &mut Connection,
+    task_id: &str,
+    candidate_ids: &[String],
+    quarantine_root: &Path,
+    mode: CleanupMode,
+    mover: &dyn quarantine::TrashMover,
     confirm: bool,
 ) -> Result<Execution, CleanError> {
     if !confirm {
@@ -267,7 +347,7 @@ pub fn execute(
                 &uuid::Uuid::new_v4().to_string(),
                 &plan_id,
                 &row.candidate_id,
-                ACTION_QUARANTINE,
+                mode.as_str(),
                 "pending",
             )?;
         }
@@ -275,7 +355,7 @@ pub fn execute(
             &tx,
             &operation_id,
             &plan_id,
-            ACTION_QUARANTINE,
+            mode.as_str(),
             estimated,
             now,
         )?;
@@ -286,7 +366,7 @@ pub fn execute(
     let mut actual = 0i64;
     let mut failures: Vec<Failure> = Vec::new();
     for row in &included {
-        match quarantine_one(conn, &operation_id, &plan_id, row, quarantine_root) {
+        match quarantine_one(conn, &operation_id, &plan_id, row, quarantine_root, mode, mover) {
             Ok(bytes) => {
                 quarantined += 1;
                 actual += bytes;
@@ -333,6 +413,7 @@ pub fn execute(
     Ok(Execution {
         plan_id,
         operation_id,
+        operation_type: mode.as_str().to_string(),
         status: status.to_string(),
         quarantined_count: quarantined,
         failed_count: failures.len(),
@@ -359,13 +440,27 @@ fn quarantine_one(
     plan_id: &str,
     row: &CandidateCheckRow,
     quarantine_root: &Path,
+    mode: CleanupMode,
+    mover: &dyn quarantine::TrashMover,
 ) -> Result<i64, CleanError> {
     if let Some(r) = reject_reason(row) {
         return Err(CleanError::Rejected(r));
     }
     let hash = duplicate::sha256_file(Path::new(&row.path))?;
     let item_id = uuid::Uuid::new_v4().to_string();
-    let q_path = quarantine::quarantine_file(Path::new(&row.path), quarantine_root, &item_id)?;
+    // 物理搬运（先移动后落库；崩溃孤儿语义两种模式一致）。
+    let q_path: Option<PathBuf> = match mode {
+        CleanupMode::Quarantine => {
+            Some(quarantine::quarantine_file(Path::new(&row.path), quarantine_root, &item_id)?)
+        }
+        CleanupMode::NativeTrash => {
+            mover
+                .move_to_trash(Path::new(&row.path))
+                .map_err(std::io::Error::other)?;
+            None // 去处由系统回收站接管，本应用不记录路径。
+        }
+    };
+    let status = mode.item_status();
     let now = now_ms();
     let tx = conn.transaction()?;
     cleanup_store::insert_quarantine_item(
@@ -373,15 +468,15 @@ fn quarantine_one(
         &item_id,
         operation_id,
         &row.path,
-        &q_path.to_string_lossy(),
+        q_path.as_ref().map(|p| p.to_string_lossy().into_owned()).as_deref(),
         row.entry_size,
         Some(&hash),
         row.file_entry_id.as_deref(),
-        "quarantined",
+        status,
         now,
     )?;
-    cleanup_store::update_plan_item_status(&tx, plan_id, &row.candidate_id, "quarantined")?;
-    cleanup_store::update_candidate_status(&tx, &row.candidate_id, "quarantined");
+    cleanup_store::update_plan_item_status(&tx, plan_id, &row.candidate_id, status)?;
+    cleanup_store::update_candidate_status(&tx, &row.candidate_id, status);
     tx.commit()?;
     Ok(row.entry_size)
 }
@@ -395,6 +490,11 @@ pub fn restore(
 ) -> Result<cleanup_store::QuarantineRow, CleanError> {
     let row = cleanup_store::get_quarantine_item(conn, item_id)?
         .ok_or_else(|| CleanError::NotFound(format!("隔离项 {item_id}")))?;
+    if row.status == "trashed" {
+        return Err(CleanError::Rejected(
+            "文件在系统回收站中，请在系统回收站里恢复".into(),
+        ));
+    }
     if row.status != "quarantined" {
         return Err(CleanError::Rejected(format!(
             "隔离项状态为 {}，不能恢复",
@@ -436,6 +536,11 @@ pub fn purge(
 ) -> Result<cleanup_store::QuarantineRow, CleanError> {
     let row = cleanup_store::get_quarantine_item(conn, item_id)?
         .ok_or_else(|| CleanError::NotFound(format!("隔离项 {item_id}")))?;
+    if row.status == "trashed" {
+        return Err(CleanError::Rejected(
+            "文件已在系统回收站，无需在这里删除".into(),
+        ));
+    }
     if row.status != "quarantined" {
         return Err(CleanError::Rejected(format!(
             "隔离项状态为 {}，不能删除",
@@ -921,5 +1026,132 @@ mod tests {
         let err = restore(&mut conn, &q[0].id).unwrap_err();
         assert!(err.to_string().contains("哈希校验"), "实得 {err}");
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    // ============ Sprint 6：系统回收站模式 ============
+
+    /// fake mover：直接删文件并记录（单测不碰真实回收站）。
+    struct FakeTrash {
+        moved: std::cell::RefCell<Vec<String>>,
+        fail: bool,
+    }
+
+    impl quarantine::TrashMover for FakeTrash {
+        fn move_to_trash(&self, path: &Path) -> Result<(), String> {
+            if self.fail {
+                return Err("模拟回收站不可用".into());
+            }
+            let _ = fs::remove_file(path);
+            self.moved
+                .borrow_mut()
+                .push(path.to_string_lossy().into_owned());
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn native_trash_records_trashed_state() {
+        let (root, mut conn) = fixture("native");
+        new_task(&conn, "t1");
+        let f = root.join("tree/docs/gone.bin");
+        fs::write(&f, b"bye").unwrap();
+        let c1 = add_candidate(&conn, "t1", 1, &f.to_string_lossy(), 3, "large_file", "low");
+
+        let ex = execute_with(
+            &mut conn,
+            "t1",
+            &[c1.clone()],
+            &root.join("quarantine"),
+            CleanupMode::NativeTrash,
+            &FakeTrash {
+                moved: Default::default(),
+                fail: false,
+            },
+            true,
+        )
+        .unwrap();
+        assert_eq!(ex.operation_type, "native_trash");
+        assert_eq!(ex.status, "completed");
+        assert!(!f.exists(), "fake mover 应已把源文件搬走");
+
+        // 行状态 = trashed，quarantine_path = NULL，哈希照记；隔离目录未被使用。
+        let items = cleanup_store::fetch_quarantine_items(&conn, Some("trashed"), 50).unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].quarantine_path, None);
+        assert_eq!(items[0].file_hash.as_deref().map(str::len), Some(64));
+        assert!(
+            !root.join("quarantine").exists(),
+            "native_trash 不该在隔离目录留下文件"
+        );
+
+        // 操作日志类型 + 候选/计划项状态。
+        let ops = cleanup_store::list_operations(&conn, 10).unwrap();
+        assert_eq!(ops[0].operation_type, "native_trash");
+        let cand_status: String = conn
+            .query_row(
+                "SELECT status FROM cleanup_candidates WHERE id=?1",
+                [&c1],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(cand_status, "trashed");
+        let item_status: String = conn
+            .query_row("SELECT status FROM cleanup_plan_items LIMIT 1", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(item_status, "trashed");
+
+        // restore / purge 对 trashed 给专属回收站文案（系统 UI 负责恢复）。
+        let tid = items[0].id.clone();
+        let err = restore(&mut conn, &tid).unwrap_err().to_string();
+        assert!(err.contains("系统回收站"), "实得 {err}");
+        let err = purge(&mut conn, &tid).unwrap_err().to_string();
+        assert!(err.contains("系统回收站"), "实得 {err}");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn native_trash_mover_failure_keeps_file() {
+        let (root, mut conn) = fixture("nativefail");
+        new_task(&conn, "t1");
+        let f = root.join("tree/docs/keep.bin");
+        fs::write(&f, b"keep").unwrap();
+        let c1 = add_candidate(&conn, "t1", 1, &f.to_string_lossy(), 4, "large_file", "low");
+
+        let ex = execute_with(
+            &mut conn,
+            "t1",
+            &[c1],
+            &root.join("quarantine"),
+            CleanupMode::NativeTrash,
+            &FakeTrash {
+                moved: Default::default(),
+                fail: true,
+            },
+            true,
+        )
+        .unwrap();
+        assert_eq!(ex.status, "failed");
+        assert_eq!(ex.failed_count, 1);
+        assert!(f.exists(), "搬运失败 → 文件必须留在原位置");
+        // 候选回 pending（既有失败语义复用）。
+        let status: String = conn
+            .query_row(
+                "SELECT status FROM cleanup_candidates WHERE id='c1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(status, "pending");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn cleanup_mode_parse() {
+        assert_eq!(CleanupMode::parse(""), Some(CleanupMode::Quarantine));
+        assert_eq!(CleanupMode::parse("QUARANTINE"), Some(CleanupMode::Quarantine));
+        assert_eq!(CleanupMode::parse("native_trash"), Some(CleanupMode::NativeTrash));
+        assert_eq!(CleanupMode::parse("trash"), Some(CleanupMode::NativeTrash));
+        assert_eq!(CleanupMode::parse("delete_permanently"), None);
+        assert_eq!(CleanupMode::NativeTrash.as_str(), "native_trash");
     }
 }

@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1813384903;
+  int get rustContentHash => 1358209536;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -114,6 +114,7 @@ abstract class RustLibApi extends BaseApi {
     required List<String> candidateIds,
     required String quarantineDir,
     required bool confirm,
+    required String mode,
   });
 
   Future<List<ApiCategoryStat>> crateApiGetCategoryStats({
@@ -170,6 +171,8 @@ abstract class RustLibApi extends BaseApi {
     required String taskId,
     required List<String> candidateIds,
   });
+
+  Future<ApiProbeResult> crateApiProbeDirectory({required String path});
 
   Future<ApiQuarantineItem> crateApiPurgeQuarantine({
     required String dbPath,
@@ -466,6 +469,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required List<String> candidateIds,
     required String quarantineDir,
     required bool confirm,
+    required String mode,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -476,6 +480,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_String(candidateIds, serializer);
           sse_encode_String(quarantineDir, serializer);
           sse_encode_bool(confirm, serializer);
+          sse_encode_String(mode, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -488,7 +493,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiExecuteCleanupConstMeta,
-        argValues: [dbPath, taskId, candidateIds, quarantineDir, confirm],
+        argValues: [dbPath, taskId, candidateIds, quarantineDir, confirm, mode],
         apiImpl: this,
       ),
     );
@@ -496,7 +501,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiExecuteCleanupConstMeta => const TaskConstMeta(
     debugName: "execute_cleanup",
-    argNames: ["dbPath", "taskId", "candidateIds", "quarantineDir", "confirm"],
+    argNames: [
+      "dbPath",
+      "taskId",
+      "candidateIds",
+      "quarantineDir",
+      "confirm",
+      "mode",
+    ],
   );
 
   @override
@@ -925,6 +937,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<ApiProbeResult> crateApiProbeDirectory({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_api_probe_result,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiProbeDirectoryConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProbeDirectoryConstMeta =>
+      const TaskConstMeta(debugName: "probe_directory", argNames: ["path"]);
+
+  @override
   Future<ApiQuarantineItem> crateApiPurgeQuarantine({
     required String dbPath,
     required String itemId,
@@ -938,7 +978,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -972,7 +1012,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1002,7 +1042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1038,7 +1078,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1074,7 +1114,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1110,7 +1150,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1227,16 +1267,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiCleanupExecution dco_decode_api_cleanup_execution(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ApiCleanupExecution(
       planId: dco_decode_String(arr[0]),
       operationId: dco_decode_String(arr[1]),
-      status: dco_decode_String(arr[2]),
-      quarantinedCount: dco_decode_i_64(arr[3]),
-      failedCount: dco_decode_i_64(arr[4]),
-      actualBytes: dco_decode_i_64(arr[5]),
-      failures: dco_decode_list_api_cleanup_failure(arr[6]),
+      operationType: dco_decode_String(arr[2]),
+      status: dco_decode_String(arr[3]),
+      quarantinedCount: dco_decode_i_64(arr[4]),
+      failedCount: dco_decode_i_64(arr[5]),
+      actualBytes: dco_decode_i_64(arr[6]),
+      failures: dco_decode_list_api_cleanup_failure(arr[7]),
     );
   }
 
@@ -1393,6 +1434,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       downloaded: dco_decode_bool(arr[2]),
       path: dco_decode_opt_String(arr[3]),
       sizeBytes: dco_decode_opt_box_autoadd_i_64(arr[4]),
+    );
+  }
+
+  @protected
+  ApiProbeResult dco_decode_api_probe_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ApiProbeResult(
+      path: dco_decode_String(arr[0]),
+      exists: dco_decode_bool(arr[1]),
+      isDir: dco_decode_bool(arr[2]),
+      readable: dco_decode_bool(arr[3]),
+      writable: dco_decode_bool(arr[4]),
+      message: dco_decode_String(arr[5]),
     );
   }
 
@@ -1785,6 +1842,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_planId = sse_decode_String(deserializer);
     var var_operationId = sse_decode_String(deserializer);
+    var var_operationType = sse_decode_String(deserializer);
     var var_status = sse_decode_String(deserializer);
     var var_quarantinedCount = sse_decode_i_64(deserializer);
     var var_failedCount = sse_decode_i_64(deserializer);
@@ -1793,6 +1851,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return ApiCleanupExecution(
       planId: var_planId,
       operationId: var_operationId,
+      operationType: var_operationType,
       status: var_status,
       quarantinedCount: var_quarantinedCount,
       failedCount: var_failedCount,
@@ -1992,6 +2051,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       downloaded: var_downloaded,
       path: var_path,
       sizeBytes: var_sizeBytes,
+    );
+  }
+
+  @protected
+  ApiProbeResult sse_decode_api_probe_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_exists = sse_decode_bool(deserializer);
+    var var_isDir = sse_decode_bool(deserializer);
+    var var_readable = sse_decode_bool(deserializer);
+    var var_writable = sse_decode_bool(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    return ApiProbeResult(
+      path: var_path,
+      exists: var_exists,
+      isDir: var_isDir,
+      readable: var_readable,
+      writable: var_writable,
+      message: var_message,
     );
   }
 
@@ -2498,6 +2576,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.planId, serializer);
     sse_encode_String(self.operationId, serializer);
+    sse_encode_String(self.operationType, serializer);
     sse_encode_String(self.status, serializer);
     sse_encode_i_64(self.quarantinedCount, serializer);
     sse_encode_i_64(self.failedCount, serializer);
@@ -2630,6 +2709,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.downloaded, serializer);
     sse_encode_opt_String(self.path, serializer);
     sse_encode_opt_box_autoadd_i_64(self.sizeBytes, serializer);
+  }
+
+  @protected
+  void sse_encode_api_probe_result(
+    ApiProbeResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_bool(self.exists, serializer);
+    sse_encode_bool(self.isDir, serializer);
+    sse_encode_bool(self.readable, serializer);
+    sse_encode_bool(self.writable, serializer);
+    sse_encode_String(self.message, serializer);
   }
 
   @protected

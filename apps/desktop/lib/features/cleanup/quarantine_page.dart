@@ -21,6 +21,7 @@ class _QuarantinePageState extends ConsumerState<QuarantinePage> {
 
   static const _filters = <(String, String?)>[
     ('隔离中', 'quarantined'),
+    ('系统回收站', 'trashed'),
     ('已恢复', 'restored'),
     ('已删除', 'purged'),
     ('全部', null),
@@ -146,6 +147,17 @@ class _QuarantinePageState extends ConsumerState<QuarantinePage> {
                               ),
                               const SizedBox(width: 8),
                               Text(quarantineStatusLabel(q.status)),
+                              if (q.status == 'trashed') ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  '请到系统回收站恢复',
+                                  key: Key('q-trashed-hint-${q.id}'),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(color: scheme.onSurfaceVariant),
+                                ),
+                              ],
                               if (q.status == 'quarantined') ...[
                                 const SizedBox(width: 8),
                                 OutlinedButton(

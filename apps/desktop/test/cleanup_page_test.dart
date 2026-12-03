@@ -49,6 +49,27 @@ void main() {
     expect(find.textContaining('隔离 1 个文件 · 释放约 1.0 KiB'), findsOneWidget);
   });
 
+  testWidgets('native_trash mode flows through and done card adapts', (
+    tester,
+  ) async {
+    final fakes = await pumpApp(
+      tester,
+      location: '/cleanup',
+      latestTask: sampleTask,
+      settings: {'cleanup.mode': 'native_trash'},
+    );
+    await tester.pumpAndSettle();
+
+    await tapKey(tester, const Key('cleanup-check-c2'));
+    await tapKey(tester, const Key('cleanup-run-button'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cleanup-confirm-button')));
+    await tester.pumpAndSettle();
+
+    expect(fakes.cleanup.lastMode, 'native_trash');
+    expect(find.textContaining('移入系统回收站 1 个文件'), findsOneWidget);
+  });
+
   testWidgets('cancel in dialog does not execute', (tester) async {
     final fakes = await pumpCleanup(tester);
     await tester.pumpAndSettle();
