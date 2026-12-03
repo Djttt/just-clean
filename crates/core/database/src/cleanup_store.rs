@@ -320,6 +320,23 @@ pub fn insert_quarantine_item(
     Ok(())
 }
 
+/// 所有行引用过的隔离路径（任意状态；一致性检查用，Sprint 7）。
+pub fn referenced_quarantine_paths(
+    conn: &Connection,
+) -> Result<Vec<String>, DbError> {
+    let mut stmt =
+        conn.prepare("SELECT quarantine_path FROM quarantine_items WHERE quarantine_path IS NOT NULL")?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    Ok(rows.collect::<Result<Vec<String>, rusqlite::Error>>()?)
+}
+
+/// 状态仍为 running 的操作（崩溃残留；一致性检查用）。
+pub fn running_operations(conn: &Connection) -> Result<Vec<String>, DbError> {
+    let mut stmt = conn.prepare("SELECT id FROM cleanup_operations WHERE status = 'running'")?;
+    let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+    Ok(rows.collect::<Result<Vec<String>, rusqlite::Error>>()?)
+}
+
 pub fn get_quarantine_item(conn: &Connection, id: &str) -> Result<Option<QuarantineRow>, DbError> {
     let sql = format!("SELECT {QUARANTINE_COLS} FROM quarantine_items WHERE id = ?1");
     let mut stmt = conn.prepare(&sql)?;

@@ -97,4 +97,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('读取磁盘信息失败'), findsOneWidget);
   });
+  testWidgets('first run shows onboarding, close persists (sprint 7)', (
+    tester,
+  ) async {
+    final fakes = await pumpApp(tester, settings: const {});
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('onboarding-dialog')), findsOneWidget);
+    expect(find.textContaining('AI 永远没有直接删除'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('onboarding-dialog')), findsNothing);
+    expect(fakes.settingsRepo.store['ui.onboarded'], 'true');
+  });
+
+  testWidgets('already onboarded: no dialog (sprint 7)', (tester) async {
+    await pumpApp(tester, settings: const {'ui.onboarded': 'true'});
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('onboarding-dialog')), findsNothing);
+  });
 }

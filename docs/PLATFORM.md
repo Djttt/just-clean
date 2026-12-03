@@ -51,8 +51,19 @@ Linux=freedesktop Trash 规范纯 Rust，无需 dbus）。
 - macOS/Windows Runner 树自 Sprint 0 未在真机构建过：首次构建时验证
   「Runner 是否自动触发 cargo 编译 frb cdylib」，失败则在 build phase
   里显式调用 `scripts/build_rust.sh`。
-- 安装包 / 签名 / 公证 / 自动更新 = Sprint 7（macOS: .dmg + notarization；
-  Windows: MSIX 或 Inno Setup）。
+### Sprint 7：签名 / 公证 / 安装包 / 更新（骨架已就位，真机执行）
+
+- macOS：`build_macos.sh` 支持可选签名+公证——设 `SIGN_IDENTITY`
+  （codesign，`--options runtime` + Release.entitlements）再设
+  `NOTARY_PROFILE`（notarytool submit + stapler staple）即启用；
+  不设则跳过、产物仅本机可跑。.dmg 封装留给真机流水线。
+- Windows：`packaging/windows/setup.iss`（Inno Setup 6 骨架），
+  `ISCC packaging\windows\setup.iss` → `dist\SpacePilotAI-<ver>-win64-setup.exe`。
+- 更新机制（MVP）：设置页「关于」→ 检查更新，Rust 侧 GET JSON feed
+  （默认 `https://spacepilot.arkenage.com/releases/latest.json`，可用
+  设置键 `update.feed_url` 覆盖），只展示「有新版本 + 说明」，不自动下载安装。
+- 一致性检查：设置页「关于」→ 一致性检查（隔离目录 ↔ DB ↔ 操作日志，
+  只读报告孤儿文件/丢失记录/崩溃残留的 running 操作）。
 
 ## 四、CI
 
@@ -71,3 +82,7 @@ Linux=freedesktop Trash 规范纯 Rust，无需 dbus）。
 - [ ] Windows：长路径（>260 字符）目录扫描
 - [ ] Windows：网络盘（映射盘符）probe 与清理
 - [ ] 两平台：`flutter build` 产物能启动并调用 Rust（Sprint 0 验收的重验）
+- [ ] macOS：设 SIGN_IDENTITY/NOTARY_PROFILE 后脚本能签名+公证+staple
+- [ ] Windows：ISCC 出安装包、安装后能从开始菜单启动并跑通一次扫描
+- [ ] 两平台：设置页「检查更新」在有/无网络下表现正常（失败不阻塞核心功能）
+- [ ] 两平台：设置页「一致性检查」人为制造孤儿文件后能报出来

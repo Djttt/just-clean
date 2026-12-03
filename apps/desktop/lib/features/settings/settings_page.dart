@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/cleanup_api.dart' show defaultQuarantineDir;
 import '../../data/scan_api.dart' show defaultDbPath, defaultScanRoot;
 import '../../data/settings_api.dart';
+import 'about_card.dart';
 import 'ai_settings_card.dart';
 import 'cleanup_mode_card.dart';
 
@@ -144,6 +145,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: scheme.onSurfaceVariant),
           ),
+          const SizedBox(height: 8),
+          // Sprint 7：版本 / 检查更新 / 一致性检查。
+          const AboutCard(),
           const SizedBox(height: 24),
           // Sprint 6：清理方式。
           const CleanupModeCard(),

@@ -129,6 +129,22 @@ mod tests {
         fs::remove_dir_all(&d).unwrap();
     }
 
+    /// Sprint 7 安全：怪异文件名（空格/中文/多点）也不会逃逸隔离根目录。
+    #[test]
+    fn quarantine_contains_awkward_file_names() {
+        let d = dir("names");
+        fs::write(d.join("src/weird name.bin"), b"w").unwrap();
+        fs::write(d.join("src/报告 2026·final.bin"), b"r").unwrap();
+
+        let q1 = quarantine_file(&d.join("src/weird name.bin"), &d.join("q"), "id1").unwrap();
+        let q2 = quarantine_file(&d.join("src/报告 2026·final.bin"), &d.join("q"), "id2").unwrap();
+        for q in [&q1, &q2] {
+            assert!(q.starts_with(d.join("q")), "必须留在隔离根目录内");
+            assert!(q.exists());
+        }
+        fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn same_basename_duplicates_do_not_collide_in_quarantine() {
         let d = dir("collision");

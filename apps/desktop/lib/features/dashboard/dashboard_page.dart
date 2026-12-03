@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/scan_api.dart' show defaultDbPath;
+import '../../data/settings_api.dart';
 import '../../shared/utils/format.dart';
 import '../../shared/utils/labels.dart';
 import '../../shared/widgets/category_donut.dart';
@@ -11,11 +13,67 @@ import 'providers.dart';
 import 'widgets/disk_card.dart';
 
 /// 首页仪表盘（Sprint 4）：会话/上次扫描、空间占用甜甜圈、磁盘、最近操作。
-class DashboardPage extends ConsumerWidget {
+/// Sprint 7：首次运行（`ui.onboarded` 未置位）弹一次三步引导。
+class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends ConsumerState<DashboardPage> {
+  /// 引导只判定一次（invalidate 后 settingsMap 重新加载也不二次弹窗）。
+  bool _onboardingChecked = false;
+
+  void _maybeOnboard(AsyncValue<Map<String, String>> settings) {
+    if (_onboardingChecked || settings.isLoading) return;
+    _onboardingChecked = true;
+    if ((settings.value ?? const {})[SettingKeys.uiOnboarded] == 'true') return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showOnboarding();
+    });
+  }
+
+  Future<void> _showOnboarding() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        key: const Key('onboarding-dialog'),
+        title: const Text('欢迎使用 SpacePilot AI'),
+        content: const Text(
+          '1. 扫描：建立磁盘文件树，看清空间都去了哪。\n'
+          '2. 分析：本地引擎找出重复文件、大文件、应用缓存；'
+          '云端 AI 可选增强，不联网也一切正常。\n'
+          '3. 清理：确认后才动手——移入隔离区（随时可恢复）'
+          '或系统回收站。AI 永远没有直接删除你文件的权限。',
+        ),
+        actions: [
+          FilledButton(
+            key: const Key('onboarding-close'),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('知道了'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    try {
+      await ref.read(settingsRepositoryProvider).setSetting(
+        dbPath: defaultDbPath(),
+        key: SettingKeys.uiOnboarded,
+        value: 'true',
+      );
+      ref.invalidate(settingsMapProvider);
+    } catch (_) {
+      // 写失败就算了：下次启动再弹一次引导，无伤大雅。
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsMapProvider);
+    _maybeOnboard(settings);
     final disks = ref.watch(diskInfosProvider);
     final session = ref.watch(sessionControllerProvider);
     final latest = ref.watch(latestTaskProvider);

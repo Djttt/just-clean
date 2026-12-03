@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:spacepilot_desktop/app.dart';
 import 'package:spacepilot_desktop/data/ai_api.dart';
+import 'package:spacepilot_desktop/data/app_update_api.dart';
 import 'package:spacepilot_desktop/data/analysis_api.dart';
 import 'package:spacepilot_desktop/data/cleanup_api.dart';
 import 'package:spacepilot_desktop/data/disk_api.dart';
@@ -554,6 +555,52 @@ class FakeSettingsRepository implements SettingsRepository {
   }
 }
 
+class FakeAppInfoRepository implements AppInfoRepository {
+  /// 检查更新返回体（测试可替换）。
+  frb.ApiUpdateInfo updateInfo = const frb.ApiUpdateInfo(
+    current: '0.1.0',
+    latest: '0.9.0',
+    updateAvailable: true,
+    notes: '测试更新说明',
+    url: 'https://example.invalid/new',
+  );
+  String? updateError;
+  int checkUpdateCount = 0;
+  String? lastFeedUrl;
+
+  /// 一致性检查返回体（测试可替换）。
+  frb.ApiConsistencyReport consistencyReport =
+      const frb.ApiConsistencyReport(
+    ok: true,
+    orphanFiles: [],
+    missingFiles: [],
+    staleOperations: [],
+  );
+  int consistencyCount = 0;
+  String? lastQuarantineDir;
+
+  @override
+  Future<frb.ApiUpdateInfo> checkUpdate({
+    required String feedUrl,
+    required String currentVersion,
+  }) async {
+    checkUpdateCount++;
+    lastFeedUrl = feedUrl;
+    if (updateError != null) throw Exception(updateError);
+    return updateInfo;
+  }
+
+  @override
+  Future<frb.ApiConsistencyReport> consistencyCheck({
+    required String dbPath,
+    required String quarantineDir,
+  }) async {
+    consistencyCount++;
+    lastQuarantineDir = quarantineDir;
+    return consistencyReport;
+  }
+}
+
 /// 一轮测试的全部 fake + 外壳启动。
 class AppFakes {
   AppFakes({
@@ -565,6 +612,7 @@ class AppFakes {
     bool failAiSummary = false,
     bool aiCloudStyle = false,
     bool withTrashedEntry = false,
+    FakeAppInfoRepository? appInfo,
   }) : disk = FakeDiskRepository(disks),
        scan = FakeScanRepository(
          script: scanScript ?? const [],
@@ -572,11 +620,16 @@ class AppFakes {
        ),
        analysis = FakeAnalysisRepository(fail: failAnalysis),
        cleanup = FakeCleanupRepository(withTrashedEntry: withTrashedEntry),
-       settingsRepo = FakeSettingsRepository(settings),
+       settingsRepo = FakeSettingsRepository(
+         // 默认视为「已看过引导」，免得老 dashboard 测试被弹窗挡道；
+         // 引导本身的用例显式传 settings。
+         settings ?? const {'ui.onboarded': 'true'},
+       ),
        ai = FakeAiRepository(
          failSummary: failAiSummary,
          cloudStyle: aiCloudStyle,
-       );
+       ),
+       appInfo = appInfo ?? FakeAppInfoRepository();
 
   final FakeDiskRepository disk;
   final FakeScanRepository scan;
@@ -584,6 +637,7 @@ class AppFakes {
   final FakeCleanupRepository cleanup;
   final FakeSettingsRepository settingsRepo;
   final FakeAiRepository ai;
+  final FakeAppInfoRepository appInfo;
 }
 
 Future<AppFakes> pumpApp(
@@ -597,6 +651,7 @@ Future<AppFakes> pumpApp(
   bool failAiSummary = false,
   bool aiCloudStyle = false,
   bool withTrashedEntry = false,
+  FakeAppInfoRepository? appInfo,
 }) async {
   final fakes = AppFakes(
     disks: disks,
@@ -607,6 +662,7 @@ Future<AppFakes> pumpApp(
     failAiSummary: failAiSummary,
     aiCloudStyle: aiCloudStyle,
     withTrashedEntry: withTrashedEntry,
+    appInfo: appInfo,
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -617,6 +673,7 @@ Future<AppFakes> pumpApp(
         cleanupRepositoryProvider.overrideWithValue(fakes.cleanup),
         settingsRepositoryProvider.overrideWithValue(fakes.settingsRepo),
         aiRepositoryProvider.overrideWithValue(fakes.ai),
+        appInfoRepositoryProvider.overrideWithValue(fakes.appInfo),
       ],
       child: SpacePilotApp(initialLocation: location),
     ),

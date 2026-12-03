@@ -581,6 +581,70 @@ pub fn list_operations(
     Ok(cleanup_store::list_operations(conn, limit)?)
 }
 
+// ============ 一致性检查（Sprint 7） ============
+
+/// 隔离区 / 数据库 / 操作日志三方对账结果。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ConsistencyReport {
+    /// 隔离目录里存在、但数据库没有任何行引用的文件（崩溃孤儿）。
+    pub orphan_files: Vec<String>,
+    /// status=quarantined 的行，但隔离路径文件已丢失。
+    pub missing_files: Vec<String>,
+    /// 仍处于 running 的操作（执行中途崩溃，未 finish_operation）。
+    pub stale_operations: Vec<String>,
+}
+
+impl ConsistencyReport {
+    pub fn is_clean(&self) -> bool {
+        self.orphan_files.is_empty()
+            && self.missing_files.is_empty()
+            && self.stale_operations.is_empty()
+    }
+}
+
+/// 对账（quarantine_one「先移动后落库」留下的孤儿，以及崩溃时未收尾的
+/// running 操作）。只读，不自动清理——报告给用户，处置由后续版本决定。
+pub fn consistency_check(
+    conn: &Connection,
+    quarantine_root: &Path,
+) -> Result<ConsistencyReport, CleanError> {
+    let mut report = ConsistencyReport::default();
+
+    // 1) 孤儿文件：目录里没人引用。
+    let referenced: HashSet<String> = cleanup_store::referenced_quarantine_paths(conn)?
+        .into_iter()
+        .collect();
+    if quarantine_root.exists() {
+        let mut entries: Vec<String> = fs::read_dir(quarantine_root)?
+            .filter_map(|e| e.ok())
+            .filter(|e| e.path().is_file())
+            .map(|e| e.path().to_string_lossy().into_owned())
+            .collect();
+        entries.sort();
+        report.orphan_files = entries
+            .into_iter()
+            .filter(|p| !referenced.contains(p))
+            .collect();
+    }
+
+    // 2) 丢失的隔离中文件。
+    for row in cleanup_store::fetch_quarantine_items(conn, Some("quarantined"), 1000)? {
+        let missing = match row.quarantine_path.as_deref() {
+            None => true,
+            Some(p) => !Path::new(p).exists(),
+        };
+        if missing {
+            report.missing_files.push(format!("{} ({})", row.original_path, row.id));
+        }
+    }
+
+    // 3) 崩溃残留的 running 操作。
+    report.stale_operations = cleanup_store::running_operations(conn)?;
+    report.stale_operations.sort();
+
+    Ok(report)
+}
+
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1143,6 +1207,85 @@ mod tests {
             .unwrap();
         assert_eq!(status, "pending");
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Sprint 7 多文件系统语义：modified_at 未入库（exFAT 等）→ 只校验
+    /// 大小；mtime/内容小变动不再误拦（哈希按执行时刻重算并存档）。
+    #[test]
+    fn identity_skips_mtime_when_not_recorded() {
+        let (root, mut conn) = fixture("mtimeskip");
+        new_task(&conn, "t1");
+        let f = root.join("tree/docs/e.bin");
+        fs::write(&f, b"same").unwrap();
+        let c1 = add_candidate(&conn, "t1", 1, &f.to_string_lossy(), 4, "large_file", "low");
+        conn.execute("UPDATE file_entries SET modified_at = NULL", [])
+            .unwrap();
+        // 等长改写：mtime 与内容都变了，但只有 size 参与校验。
+        fs::write(&f, b"samf").unwrap();
+
+        let ex = execute(&mut conn, "t1", &[c1], &root.join("quarantine"), true).unwrap();
+        assert_eq!(ex.status, "completed", "实得 {ex:?}");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    // ============ Sprint 7：一致性检查 ============
+
+    #[test]
+    fn consistency_clean_after_quarantine() {
+        let (root, mut conn) = fixture("consist-ok");
+        new_task(&conn, "t1");
+        let f = root.join("tree/docs/c.bin");
+        fs::write(&f, b"cc").unwrap();
+        let c1 = add_candidate(&conn, "t1", 1, &f.to_string_lossy(), 2, "large_file", "low");
+        execute(&mut conn, "t1", &[c1], &root.join("quarantine"), true).unwrap();
+
+        let r = consistency_check(&conn, &root.join("quarantine")).unwrap();
+        assert!(r.is_clean(), "正常执行后应无差异: {r:?}");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn consistency_detects_orphans_missing_and_stale() {
+        let (root, mut conn) = fixture("consist-bad");
+        new_task(&conn, "t1");
+        let f = root.join("tree/docs/m.bin");
+        fs::write(&f, b"mm").unwrap();
+        let c1 = add_candidate(&conn, "t1", 1, &f.to_string_lossy(), 2, "large_file", "low");
+        execute(&mut conn, "t1", &[c1], &root.join("quarantine"), true).unwrap();
+
+        // ① 孤儿：目录里塞一个没有任何行引用的文件。
+        fs::write(root.join("quarantine/zz-orphan__x.bin"), b"x").unwrap();
+        // ② 丢失：把已入库 quarantined 的物理文件删掉。
+        let q = list_quarantine(&conn, Some("quarantined"), 10).unwrap();
+        fs::remove_file(q[0].quarantine_path.as_ref().unwrap()).unwrap();
+        // ③ running 残留：手工插一条未 finish 的操作。
+        insert_raw_running(&conn, "op-stale");
+
+        let r = consistency_check(&conn, &root.join("quarantine")).unwrap();
+        assert!(!r.is_clean());
+        assert_eq!(r.orphan_files.len(), 1, "实得 {:?}", r.orphan_files);
+        assert!(r.orphan_files[0].ends_with("zz-orphan__x.bin"));
+        assert_eq!(r.missing_files.len(), 1, "实得 {:?}", r.missing_files);
+        assert!(r.missing_files[0].contains("m.bin"));
+        assert_eq!(r.stale_operations, vec!["op-stale".to_string()]);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// 直接插一条 status=running 的操作（模拟 execute 中途崩溃）。
+    fn insert_raw_running(conn: &Connection, id: &str) {
+        conn.execute(
+            "INSERT INTO cleanup_plans (id, scan_task_id, status, estimated_bytes, created_at)
+             VALUES (?1, 't1', 'confirmed', 0, 1)",
+            rusqlite::params![format!("plan-{id}")],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO cleanup_operations
+                (id, plan_id, status, operation_type, requested_bytes, started_at)
+             VALUES (?1, ?2, 'running', 'quarantine', 0, 1)",
+            rusqlite::params![id, format!("plan-{id}")],
+        )
+        .unwrap();
     }
 
     #[test]

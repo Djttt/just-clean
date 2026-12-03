@@ -16,6 +16,7 @@ pub mod prompts;
 pub mod schema;
 pub mod service;
 pub mod types;
+pub mod update;
 
 #[cfg(feature = "onnx")]
 pub mod onnx;
@@ -28,3 +29,4 @@ pub use service::{
     analyze_file, chat, disk_summary, load_provider_settings, test_cloud, AgentReply, AiError,
 };
 pub use types::AiAnalysis;
+pub use update::{check_update, Getter, UpdateInfo, UreqGetter, DEFAULT_FEED_URL};

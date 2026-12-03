@@ -362,4 +362,71 @@ mod tests {
         );
         fs::remove_dir_all(&root).unwrap();
     }
+
+    /// Sprint 7 性能基准（`cargo test --release -- --ignored`）：
+    /// 40 目录 × 500 文件 = 2 万条，量扫描吞吐与峰值内存。
+    #[test]
+    #[ignore = "性能基准：手动/发布前运行"]
+    fn bench_scan_20k_files() {
+        let root = std::env::temp_dir().join(format!("jc-bench-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let t0 = std::time::Instant::now();
+        for d in 0..40 {
+            let dir = root.join(format!("d{d:02}"));
+            fs::create_dir_all(&dir).unwrap();
+            for i in 0..500 {
+                fs::write(dir.join(format!("f{i:03}.dat")), [b'x'; 512]).unwrap();
+            }
+        }
+        let build = t0.elapsed();
+
+        let t = std::time::Instant::now();
+        let (o, _, _) = run(&req_with(&root, true), &ScanControl::new());
+        let scan = t.elapsed();
+        assert_eq!(o.finish, ScanFinish::Completed);
+        assert_eq!(o.files_scanned, 20_000);
+
+        #[cfg(target_os = "linux")]
+        let hwm_kb: u64 = {
+            let status = fs::read_to_string("/proc/self/status").unwrap_or_default();
+            status
+                .lines()
+                .find_map(|l| {
+                    l.strip_prefix("VmHWM:")
+                        .and_then(|v| v.trim().trim_end_matches(" kB").parse().ok())
+                })
+                .unwrap_or(0)
+        };
+        #[cfg(not(target_os = "linux"))]
+        let hwm_kb = 0u64;
+
+        println!(
+            "BENCH scan: 20k files in {scan:.2?} ({:.0} files/s) | tree build {build:.2?} | peak RSS {hwm_kb} kB",
+            20_000.0 / scan.as_secs_f64()
+        );
+        assert!(scan.as_secs_f64() < 60.0, "2 万文件扫描超 60s，需调查");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Sprint 7 安全：目录里指向祖自身的符号链接不能造成无限环。
+    #[cfg(unix)]
+    #[test]
+    fn symlink_dir_cycle_terminates_and_not_traversed() {
+        let root = std::env::temp_dir().join(format!("jc-scan-cycle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("work")).unwrap();
+        fs::write(root.join("work/one.txt"), b"12345").unwrap();
+        std::os::unix::fs::symlink(&root, root.join("work/loop")).unwrap();
+
+        let (o, entries, _) = run(&req_with(&root, true), &ScanControl::new());
+        assert_eq!(o.finish, ScanFinish::Completed, "必须正常终止");
+        assert_eq!(o.files_scanned, 1, "符号链接目录不进入、不计数");
+        assert_eq!(o.dirs_scanned, 2, "root + work");
+        let link = entries
+            .iter()
+            .find(|e| e.name == "loop")
+            .expect("链接本身仍入库");
+        assert!(link.is_symlink);
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

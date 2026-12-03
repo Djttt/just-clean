@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `into_api_analysis`, `into_api_row`, `model_status_api`, `now_ms`, `open_conn`, `to_preview_item`, `to_quarantine_item`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// List mounted disks — the F01 data source shown on the Flutter dashboard.
 Future<List<ApiDiskInfo>> getDiskInfos() =>
@@ -241,6 +241,24 @@ Future<ApiModelStatus> aiDownloadModel() =>
 /// 探测目录可读/可写（可写 = 真实试写探针文件）。
 Future<ApiProbeResult> probeDirectory({required String path}) =>
     RustLib.instance.api.crateApiProbeDirectory(path: path);
+
+/// 对账隔离区目录 ↔ 数据库 ↔ 操作日志（只读报告，不自动处置）。
+Future<ApiConsistencyReport> consistencyCheck({
+  required String dbPath,
+  required String quarantineDir,
+}) => RustLib.instance.api.crateApiConsistencyCheck(
+  dbPath: dbPath,
+  quarantineDir: quarantineDir,
+);
+
+/// 检查更新（feed 为空用默认源；网络失败返回错误消息，不影响核心功能）。
+Future<ApiUpdateInfo> checkUpdate({
+  required String feedUrl,
+  required String currentVersion,
+}) => RustLib.instance.api.crateApiCheckUpdate(
+  feedUrl: feedUrl,
+  currentVersion: currentVersion,
+);
 
 /// Agent 对话回复。
 class ApiAgentReply {
@@ -668,6 +686,44 @@ class ApiCleanupPreviewItem {
           rejectReason == other.rejectReason;
 }
 
+/// 隔离区一致性对账结果。
+class ApiConsistencyReport {
+  final bool ok;
+
+  /// 隔离目录中无数据库引用的孤儿文件路径。
+  final List<String> orphanFiles;
+
+  /// 状态为隔离中但物理文件丢失的记录。
+  final List<String> missingFiles;
+
+  /// 崩溃残留的 running 操作 id。
+  final List<String> staleOperations;
+
+  const ApiConsistencyReport({
+    required this.ok,
+    required this.orphanFiles,
+    required this.missingFiles,
+    required this.staleOperations,
+  });
+
+  @override
+  int get hashCode =>
+      ok.hashCode ^
+      orphanFiles.hashCode ^
+      missingFiles.hashCode ^
+      staleOperations.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiConsistencyReport &&
+          runtimeType == other.runtimeType &&
+          ok == other.ok &&
+          orphanFiles == other.orphanFiles &&
+          missingFiles == other.missingFiles &&
+          staleOperations == other.staleOperations;
+}
+
 /// Result of opening + migrating the SQLite database.
 class ApiDbStatus {
   final String path;
@@ -1093,4 +1149,40 @@ class ApiTaskSummary {
           bytesScanned == other.bytesScanned &&
           errorsCount == other.errorsCount &&
           completedAt == other.completedAt;
+}
+
+/// 更新检查结果。
+class ApiUpdateInfo {
+  final String current;
+  final String latest;
+  final bool updateAvailable;
+  final String notes;
+  final String url;
+
+  const ApiUpdateInfo({
+    required this.current,
+    required this.latest,
+    required this.updateAvailable,
+    required this.notes,
+    required this.url,
+  });
+
+  @override
+  int get hashCode =>
+      current.hashCode ^
+      latest.hashCode ^
+      updateAvailable.hashCode ^
+      notes.hashCode ^
+      url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ApiUpdateInfo &&
+          runtimeType == other.runtimeType &&
+          current == other.current &&
+          latest == other.latest &&
+          updateAvailable == other.updateAvailable &&
+          notes == other.notes &&
+          url == other.url;
 }

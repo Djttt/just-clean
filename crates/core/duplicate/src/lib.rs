@@ -226,4 +226,34 @@ mod tests {
         };
         assert_eq!(ids(&g1), ids(&g2), "输入顺序不影响分组结果");
     }
+
+    /// Sprint 7 性能基准：64 MiB 流式 SHA-256 吞吐。
+    #[test]
+    #[ignore = "性能基准：手动/发布前运行"]
+    fn bench_sha256_64mb() {
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join("target")
+            .join(format!("jc-dupbench-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("big.bin");
+        {
+            use std::io::Write;
+            let mut fh = std::fs::File::create(&f).unwrap();
+            let chunk = vec![7u8; 1024 * 1024];
+            for _ in 0..64 {
+                fh.write_all(&chunk).unwrap();
+            }
+        }
+        let t = std::time::Instant::now();
+        let hex = crate::sha256_file(&f).unwrap();
+        let secs = t.elapsed().as_secs_f64();
+        println!(
+            "BENCH sha256: 64 MiB in {secs:.2}s ({:.0} MiB/s) hash={}…",
+            64.0 / secs,
+            &hex[..12]
+        );
+        assert!(secs < 120.0, "64 MiB 哈希超 120s，需调查");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

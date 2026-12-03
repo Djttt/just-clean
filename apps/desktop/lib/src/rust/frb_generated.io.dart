@@ -55,6 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiCleanupPreviewItem dco_decode_api_cleanup_preview_item(dynamic raw);
 
   @protected
+  ApiConsistencyReport dco_decode_api_consistency_report(dynamic raw);
+
+  @protected
   ApiDbStatus dco_decode_api_db_status(dynamic raw);
 
   @protected
@@ -86,6 +89,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiTaskSummary dco_decode_api_task_summary(dynamic raw);
+
+  @protected
+  ApiUpdateInfo dco_decode_api_update_info(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
@@ -233,6 +239,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ApiConsistencyReport sse_decode_api_consistency_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ApiDbStatus sse_decode_api_db_status(SseDeserializer deserializer);
 
   @protected
@@ -270,6 +281,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiTaskSummary sse_decode_api_task_summary(SseDeserializer deserializer);
+
+  @protected
+  ApiUpdateInfo sse_decode_api_update_info(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -454,6 +468,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_api_consistency_report(
+    ApiConsistencyReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_api_db_status(ApiDbStatus self, SseSerializer serializer);
 
   @protected
@@ -506,6 +526,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ApiTaskSummary self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_api_update_info(ApiUpdateInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);

@@ -130,6 +130,7 @@ void main() {
   });
 
   testWidgets('设置页模型状态与下载按钮', (tester) async {
+    bigSurface(tester); // AboutCard 挤下去了，放大视口保证 AI 区被构建
     await pumpApp(tester, location: '/settings');
     await tester.pumpAndSettle();
 

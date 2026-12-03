@@ -863,6 +863,69 @@ pub async fn probe_directory(path: String) -> Result<ApiProbeResult, String> {
     })
 }
 
+// ============ 一致性与更新（Sprint 7） ============
+
+/// 隔离区一致性对账结果。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiConsistencyReport {
+    pub ok: bool,
+    /// 隔离目录中无数据库引用的孤儿文件路径。
+    pub orphan_files: Vec<String>,
+    /// 状态为隔离中但物理文件丢失的记录。
+    pub missing_files: Vec<String>,
+    /// 崩溃残留的 running 操作 id。
+    pub stale_operations: Vec<String>,
+}
+
+/// 对账隔离区目录 ↔ 数据库 ↔ 操作日志（只读报告，不自动处置）。
+pub async fn consistency_check(
+    db_path: String,
+    quarantine_dir: String,
+) -> Result<ApiConsistencyReport, String> {
+    let conn = open_conn(&db_path)?;
+    let r = cleaner::consistency_check(&conn, std::path::Path::new(&quarantine_dir))
+        .map_err(|e| e.to_string())?;
+    Ok(ApiConsistencyReport {
+        ok: r.is_clean(),
+        orphan_files: r.orphan_files,
+        missing_files: r.missing_files,
+        stale_operations: r.stale_operations,
+    })
+}
+
+/// 更新检查结果。
+#[frb]
+#[derive(Debug, Clone)]
+pub struct ApiUpdateInfo {
+    pub current: String,
+    pub latest: String,
+    pub update_available: bool,
+    pub notes: String,
+    pub url: String,
+}
+
+/// 检查更新（feed 为空用默认源；网络失败返回错误消息，不影响核心功能）。
+pub async fn check_update(
+    feed_url: String,
+    current_version: String,
+) -> Result<ApiUpdateInfo, String> {
+    tokio::task::spawn_blocking(move || {
+        let getter = ai_runtime::UreqGetter;
+        ai_runtime::check_update(&feed_url, &current_version, &getter)
+            .map(|i| ApiUpdateInfo {
+                current: i.current,
+                latest: i.latest,
+                update_available: i.update_available,
+                notes: i.notes,
+                url: i.url,
+            })
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1387,6 +1450,78 @@ mod tests {
         assert!(probe.exists && probe.is_dir && probe.readable);
         let ghost = probe_directory("/jc/ghost/dir".into()).await.unwrap();
         assert!(!ghost.exists && !ghost.readable);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Sprint 7：一致性检查端点（隔离→塞孤儿→删物理文件，报告逐项命中）。
+    #[tokio::test]
+    async fn consistency_check_api() {
+        use std::time::{Duration, Instant};
+
+        let dir = std::env::current_dir()
+            .unwrap()
+            .join("target")
+            .join(format!("jc-ffi-consist-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let tree = dir.join("tree");
+        std::fs::create_dir_all(tree.join("app/.cache")).unwrap();
+        std::fs::write(tree.join("app/.cache/blob.bin"), vec![b'B'; 64]).unwrap();
+        let db = dir.join("spacepilot.db").to_string_lossy().into_owned();
+        let qdir = dir.join("quarantine");
+
+        let id = start_scan(db.clone(), vec![tree.to_string_lossy().into_owned()], None).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        loop {
+            let s = get_scan_snapshot(id.clone()).expect("task registered");
+            if task_manager::status::is_terminal(&s.status) {
+                break;
+            }
+            assert!(Instant::now() < deadline, "scan stuck: {s:?}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        run_analysis(db.clone(), id.clone(), Some(1), Some(1 << 30))
+            .await
+            .unwrap();
+        let cands = get_cleanup_candidates(db.clone(), id.clone(), None, None)
+            .await
+            .unwrap();
+        let ids: Vec<String> = cands.iter().map(|c| c.id.clone()).collect();
+        execute_cleanup(
+            db.clone(),
+            id.clone(),
+            ids,
+            qdir.to_string_lossy().into_owned(),
+            true,
+            "quarantine".into(),
+        )
+        .await
+        .unwrap();
+
+        let r = consistency_check(db.clone(), qdir.to_string_lossy().into_owned())
+            .await
+            .unwrap();
+        assert!(r.ok, "正常执行后应干净: {r:?}");
+
+        // 孤儿文件。
+        std::fs::create_dir_all(&qdir).unwrap();
+        std::fs::write(qdir.join("stray__x.bin"), b"x").unwrap();
+        let r2 = consistency_check(db.clone(), qdir.to_string_lossy().into_owned())
+            .await
+            .unwrap();
+        assert!(!r2.ok);
+        assert_eq!(r2.orphan_files.len(), 1);
+
+        // 隔离中的物理文件被外部删除 → missing。
+        let q = list_quarantine(db.clone(), Some("quarantined".into()), None)
+            .await
+            .unwrap();
+        std::fs::remove_file(q[0].quarantine_path.as_ref().unwrap()).unwrap();
+        let r3 = consistency_check(db.clone(), qdir.to_string_lossy().into_owned())
+            .await
+            .unwrap();
+        assert_eq!(r3.missing_files.len(), 1);
+        assert!(r3.stale_operations.is_empty());
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

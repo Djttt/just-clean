@@ -10,6 +10,10 @@ abstract final class SettingKeys {
   /// quarantine | native_trash（Sprint 6）。
   static const cleanupMode = 'cleanup.mode';
   // Sprint 5: ai.provider / ai.base_url / ai.model / ai.api_key / ai.cloud_enabled
+  /// 更新源 URL（空 = Rust 默认源，Sprint 7）。
+  static const updateFeedUrl = 'update.feed_url';
+  /// 首次运行引导是否看过（'true'，Sprint 7）。
+  static const uiOnboarded = 'ui.onboarded';
 }
 
 /// 设置门面（Sprint 4 设置页）；widget 测试注入 fake，真实实现走 frb。
