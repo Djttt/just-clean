@@ -75,6 +75,12 @@ pub struct Scanner<'a> {
     trash_dir: PathBuf,
     /// Max depth below each root (root itself = 0). `None` = unlimited.
     depth: Option<usize>,
+    /// `cfg.protected_dirs` canonicalized once. Scan paths come out of a
+    /// canonicalized root, so prefixes must be canonical too — otherwise
+    /// macOS (`/var` → `/private/var` symlinked temp/home) and Windows
+    /// (`\\?\` verbatim prefix) silently stop matching. Unresolvable entries
+    /// (missing dir) are kept verbatim and simply never match.
+    protected: Vec<PathBuf>,
 }
 
 impl<'a> Scanner<'a> {
@@ -83,7 +89,12 @@ impl<'a> Scanner<'a> {
         in_use: &'a HashSet<PathBuf>,
         trash_dir: PathBuf,
     ) -> Self {
-        Self { cfg, in_use, trash_dir, depth: None }
+        let protected = cfg
+            .protected_dirs
+            .iter()
+            .map(|p| std::fs::canonicalize(p).unwrap_or_else(|_| p.clone()))
+            .collect();
+        Self { cfg, in_use, trash_dir, depth: None, protected }
     }
 
     /// Limit how many directory layers below each root are walked
@@ -175,10 +186,7 @@ impl<'a> Scanner<'a> {
     }
 
     fn protected_prefix(&self, path: &Path) -> Option<&PathBuf> {
-        self.cfg
-            .protected_dirs
-            .iter()
-            .find(|p| path.starts_with(p))
+        self.protected.iter().find(|p| path.starts_with(p))
     }
 
     fn classify_file(&self, path: &Path, meta: &Metadata, now: SystemTime) -> Option<Exclusion> {
@@ -334,6 +342,8 @@ mod tests {
             .any(|i| i.path.ends_with("link") && i.excluded == Some(Exclusion::NotRegular)));
     }
 
+    /// 依赖 /proc 的 in-use 判定（Linux-only，见 inuse::collect_in_use_paths）。
+    #[cfg(target_os = "linux")]
     #[test]
     fn in_use_files_are_excluded() {
         let fx = Fixture::new("inuse");

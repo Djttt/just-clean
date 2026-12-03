@@ -76,6 +76,9 @@ pub fn is_in_use(path: &std::path::Path, in_use: &HashSet<PathBuf>) -> bool {
 mod tests {
     use super::*;
 
+    /// /proc 探测只在 Linux 存在（mac/win 上是文档化的 no-op），
+    /// 真实回收行为在 macOS/Windows 走真机验收，不在单测里假失败。
+    #[cfg(target_os = "linux")]
     #[test]
     fn detects_open_file_of_current_process() {
         let dir = std::env::temp_dir();

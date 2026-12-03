@@ -40,7 +40,9 @@ jobs:
         run: flutter pub get
 
       - name: Cargo tests
-        run: cargo test --workspace
+        # --no-fail-fast：一个 target 红了也跑完其余 target（首跑 Windows 被
+        # ai_runtime 一个失败挡住了 CLI 结果）。
+        run: cargo test --workspace --no-fail-fast
 
       - name: Flutter analyze
         working-directory: apps/desktop

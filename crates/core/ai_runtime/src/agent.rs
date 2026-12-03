@@ -250,7 +250,17 @@ mod tests {
         conn.execute(
             "INSERT INTO file_entries (id, scan_task_id, path, name, file_type, size_bytes, is_directory, created_record_at)
              VALUES (?1, ?2, ?3, ?4, 'file', ?5, 0, 1)",
-            params![id, task, path, path.rsplit('/').next().unwrap(), size],
+            params![
+                id,
+                task,
+                path,
+                // Windows 路径是 `\` 分隔：rsplit('/') 会整串漏过来。
+                std::path::Path::new(path)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.to_string()),
+                size
+            ],
         )
         .unwrap();
     }
