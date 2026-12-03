@@ -1,0 +1,77 @@
+# 发布构建：推 `v*` tag → 构建 macOS(.app.zip) / Windows(zip + 可选 Inno 安装包)
+# 产物挂到 GitHub Release；release 不存在时由 softprops 按 tag 注释信息自动创建。
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+
+      - name: Rust core (release)
+        run: cargo build --release -p ffi
+
+      - name: Flutter macOS app
+        working-directory: apps/desktop
+        run: flutter build macos --release
+
+      - name: Zip .app
+        working-directory: apps/desktop
+        run: |
+          APP="$(ls -d build/macos/Build/Products/Release/*.app | head -1)"
+          echo "app: $APP"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/SpacePilotAI-${GITHUB_REF_NAME}-macos.zip"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ runner.temp }}/SpacePilotAI-*-macos.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+
+      - name: Rust core (release)
+        run: cargo build --release -p ffi
+
+      - name: Flutter Windows app
+        working-directory: apps/desktop
+        run: flutter build windows --release
+
+      - name: Zip build output
+        working-directory: apps/desktop
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/release/* -DestinationPath "$env:RUNNER_TEMP\SpacePilotAI-$env:GITHUB_REF_NAME-windows-x64.zip"
+
+      - name: Inno Setup installer (runner 有 ISCC 才做)
+        shell: pwsh
+        run: |
+          $iscc = "C:/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if (Test-Path $iscc) { & $iscc packaging/windows/setup.iss }
+          else { Write-Host "ISCC 不存在，跳过安装包（zip 仍会上传）" }
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          # dist/*.exe 没生成时 fail_on_unmatched_files 默认 false，静默跳过。
+          files: |
+            ${{ runner.temp }}/SpacePilotAI-*-windows-x64.zip
+            dist/*.exe
