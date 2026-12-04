@@ -26,7 +26,23 @@ jobs:
 
       - name: Flutter macOS app
         working-directory: apps/desktop
-        run: flutter build macos --release
+        run: |
+          set +e
+          flutter build macos --release 2>&1 | tee macos_build.log
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" != 0 ]; then
+            { echo '### flutter build macos — last 60 lines'; echo '```'; tail -60 macos_build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            MSG=$(grep -iE "error|fatal|failed" macos_build.log | tail -6 | tr '\n\r"[]' '     ' | cut -c1-240)
+            echo "::error::MACBUILD $MSG"
+          fi
+          exit "$CODE"
+
+      - name: Upload build log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-build-log
+          path: apps/desktop/macos_build.log
 
       - name: Zip .app
         working-directory: apps/desktop
