@@ -38,3 +38,24 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# === Rust core (flutter_rust_bridge) ===
+# cargo 产 rust_lib_spacepilot_desktop.dll（workspace 根 target/），POST_BUILD
+# 拷到 exe 同目录（runner/Release/）。放在本文件因为 add_custom_command(TARGET)
+# 要求目标（${BINARY_NAME}）定义在同一目录；变量由上级 windows/CMakeLists.txt 传入。
+set(RUST_LIB_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../crates/ffi")
+set(RUST_WORKSPACE_TARGET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../target")
+set(RUST_LIB_NAME rust_lib_spacepilot_desktop)
+set(RUST_LIB_PATH "${RUST_WORKSPACE_TARGET_DIR}/release/${RUST_LIB_NAME}.dll")
+
+add_custom_target(cargo_build_frb ALL
+  COMMAND cargo build --release --lib --manifest-path "${RUST_LIB_SOURCE_DIR}/Cargo.toml"
+  BYPRODUCTS "${RUST_LIB_PATH}"
+  COMMENT "Building Rust core: cargo build --release -p ffi"
+)
+
+add_dependencies(${BINARY_NAME} cargo_build_frb)
+add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${RUST_LIB_PATH}" "$<TARGET_FILE_DIR:${BINARY_NAME}>/"
+  COMMENT "Bundling Rust cdylib next to the executable"
+)
