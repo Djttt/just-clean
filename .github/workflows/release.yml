@@ -28,13 +28,13 @@ jobs:
           # 会 dlopen 失败（黑屏）。双 target 编完 lipo 合并。
           set +e
           {
-            set -x
-            rustup target add x86_64-apple-darwin arm64-apple-darwin
-            cargo build --release -p ffi --target arm64-apple-darwin
+            set -ex
+            rustup target add x86_64-apple-darwin aarch64-apple-darwin
+            cargo build --release -p ffi --target aarch64-apple-darwin
             cargo build --release -p ffi --target x86_64-apple-darwin
             TB="${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}"
             mkdir -p "$TB/universal-release"
-            lipo -create "$TB/arm64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
+            lipo -create "$TB/aarch64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
                          "$TB/x86_64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
                          -output "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
             lipo -info "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
