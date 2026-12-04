@@ -44,7 +44,12 @@ add_dependencies(${BINARY_NAME} flutter_assemble)
 # 拷到 exe 同目录（runner/Release/）。放在本文件因为 add_custom_command(TARGET)
 # 要求目标（${BINARY_NAME}）定义在同一目录；变量由上级 windows/CMakeLists.txt 传入。
 set(RUST_LIB_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../crates/ffi")
-set(RUST_WORKSPACE_TARGET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../target")
+if(DEFINED ENV{CARGO_TARGET_DIR})
+  # CI 的 Swatinem/rust-cache 会把 cargo 的 target 重定向到缓存目录。
+  set(RUST_WORKSPACE_TARGET_DIR "$ENV{CARGO_TARGET_DIR}")
+else()
+  set(RUST_WORKSPACE_TARGET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../target")
+endif()
 set(RUST_LIB_NAME rust_lib_spacepilot_desktop)
 set(RUST_LIB_PATH "${RUST_WORKSPACE_TARGET_DIR}/release/${RUST_LIB_NAME}.dll")
 

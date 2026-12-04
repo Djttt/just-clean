@@ -53,7 +53,7 @@ jobs:
           if [ ! -f "$APP/Contents/Frameworks/librust_lib_spacepilot_desktop.dylib" ]; then
             echo "::warning::dylib missing from bundle — copying from target/release"
             mkdir -p "$APP/Contents/Frameworks"
-            cp ../../target/release/librust_lib_spacepilot_desktop.dylib "$APP/Contents/Frameworks/"
+            cp "${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}/release/librust_lib_spacepilot_desktop.dylib" "$APP/Contents/Frameworks/"
           fi
           echo "app: $APP"
           ls -la "$APP/Contents/Frameworks" | head -8
