@@ -319,7 +319,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# frb Rust cdylib into .app Contents/Frameworks\nset -ex\ntrap 'echo JCPHASE_FAIL_line_$LINENO' ERR\nPATH=\"$HOME/.cargo/bin:$PATH\"\ncd \"$SRCROOT/../..\"\nTB=\"${CARGO_TARGET_DIR:-$PWD/target}\"\nif [ \"${CONFIGURATION:-Release}\" = Release ]; then\n  cargo build --release -p ffi\n  SRC=\"$TB/release/librust_lib_spacepilot_desktop.dylib\"\nelse\n  cargo build -p ffi\n  SRC=\"$TB/debug/librust_lib_spacepilot_desktop.dylib\"\nfi\nDEST=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\nmkdir -p \"$DEST\"\ncp \"$SRC\" \"$DEST/\"\ncodesign --force --sign - \"$DEST/librust_lib_spacepilot_desktop.dylib\" || echo JCPHASE_CODESIGN_SKIPPED\necho JCPHASE_OK\n";
+			shellScript = "# frb Rust cdylib into .app Contents/Frameworks\nset -ex\ntrap 'echo JCPHASE_FAIL_line_$LINENO' ERR\nPATH=\"$HOME/.cargo/bin:$PATH\"\ncd \"$SRCROOT/../../..\"\nTB=\"${CARGO_TARGET_DIR:-$PWD/target}\"\nif [ \"${CONFIGURATION:-Release}\" = Release ]; then\n  cargo build --release -p ffi\n  SRC=\"$TB/release/librust_lib_spacepilot_desktop.dylib\"\nelse\n  cargo build -p ffi\n  SRC=\"$TB/debug/librust_lib_spacepilot_desktop.dylib\"\nfi\nDEST=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\nmkdir -p \"$DEST\"\ncp \"$SRC\" \"$DEST/\"\ncodesign --force --sign - \"$DEST/librust_lib_spacepilot_desktop.dylib\" || echo JCPHASE_CODESIGN_SKIPPED\necho JCPHASE_OK\n";
 		};
 		3399D490228B24CF009A79C7 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
