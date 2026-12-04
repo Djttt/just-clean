@@ -21,8 +21,20 @@ jobs:
           flutter-version: "3.50.1"
           channel: stable
 
-      - name: Rust core (release)
-        run: cargo build --release -p ffi
+      - name: Rust core (release, universal)
+        run: |
+          # Flutter 的 mac 产物是 universal（x86_64+arm64 fat），Rust 侧必须
+          # 跟上：runner 只有宿主架构（arm64），Intel Mac 上 arm64-only dylib
+          # 会 dlopen 失败（黑屏）。双 target 编完 lipo 合并。
+          rustup target add x86_64-apple-darwin arm64-apple-darwin
+          cargo build --release -p ffi --target arm64-apple-darwin
+          cargo build --release -p ffi --target x86_64-apple-darwin
+          TB="${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}"
+          mkdir -p "$TB/universal-release"
+          lipo -create "$TB/arm64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
+                       "$TB/x86_64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
+                       -output "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
+          lipo -info "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
 
       - name: Flutter macOS app
         working-directory: apps/desktop
@@ -33,7 +45,7 @@ jobs:
           if [ "$CODE" != 0 ]; then
             { echo '### flutter build macos — last 120 lines'; echo '```'; tail -120 macos_build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
             MSG=$(grep -aE 'JCPHASE|PhaseScriptExecution|error:|fatal error|cp: |not signed|Abort' macos_build.log | tail -12 | tr '\n\r"' '    ' | cut -c1-900)
-            echo "::error::MACBUILD-TAIL $MSG"
+            echo "::error::MACBUILD-KEY $MSG"
           fi
           exit "$CODE"
 
@@ -48,15 +60,14 @@ jobs:
         working-directory: apps/desktop
         run: |
           APP="$(ls -d build/macos/Build/Products/Release/*.app | head -1)"
-          # 保险：Runner 的 "Build Rust cdylib" phase 应已把 dylib 放进
-          # Contents/Frameworks；没有就从 CI 预算好的 target/release 补拷。
-          if [ ! -f "$APP/Contents/Frameworks/librust_lib_spacepilot_desktop.dylib" ]; then
-            echo "::warning::dylib missing from bundle — copying from target/release"
-            mkdir -p "$APP/Contents/Frameworks"
-            cp "${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}/release/librust_lib_spacepilot_desktop.dylib" "$APP/Contents/Frameworks/"
-          fi
+          # Xcode phase 放进包里的是宿主(arm64)单切片；发布一律替换成
+          # universal 合并版并重做 ad-hoc 签名。
+          TB="${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}"
+          mkdir -p "$APP/Contents/Frameworks"
+          cp "$TB/universal-release/librust_lib_spacepilot_desktop.dylib" "$APP/Contents/Frameworks/"
+          codesign --force --sign - "$APP/Contents/Frameworks/librust_lib_spacepilot_desktop.dylib"
+          lipo -info "$APP/Contents/Frameworks/librust_lib_spacepilot_desktop.dylib"
           echo "app: $APP"
-          ls -la "$APP/Contents/Frameworks" | head -8
           ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/SpacePilotAI-${GITHUB_REF_NAME}-macos.zip"
 
       - uses: softprops/action-gh-release@v2
