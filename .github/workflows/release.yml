@@ -32,7 +32,15 @@ jobs:
         working-directory: apps/desktop
         run: |
           APP="$(ls -d build/macos/Build/Products/Release/*.app | head -1)"
+          # 保险：Runner 的 "Build Rust cdylib" phase 应已把 dylib 放进
+          # Contents/Frameworks；没有就从 CI 预算好的 target/release 补拷。
+          if [ ! -f "$APP/Contents/Frameworks/librust_lib_spacepilot_desktop.dylib" ]; then
+            echo "::warning::dylib missing from bundle — copying from target/release"
+            mkdir -p "$APP/Contents/Frameworks"
+            cp ../../target/release/librust_lib_spacepilot_desktop.dylib "$APP/Contents/Frameworks/"
+          fi
           echo "app: $APP"
+          ls -la "$APP/Contents/Frameworks" | head -8
           ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/SpacePilotAI-${GITHUB_REF_NAME}-macos.zip"
 
       - uses: softprops/action-gh-release@v2
@@ -56,6 +64,15 @@ jobs:
       - name: Flutter Windows app
         working-directory: apps/desktop
         run: flutter build windows --release
+
+      - name: Check Rust dll bundled
+        working-directory: apps/desktop
+        shell: pwsh
+        run: |
+          # windows/CMakeLists.txt 的 cargo 步骤应把 dll 拷进 runner/Release。
+          if (-not (Test-Path build/windows/x64/runner/Release/rust_lib_spacepilot_desktop.dll)) {
+            Write-Error "rust_lib_spacepilot_desktop.dll 没进包！"
+          }
 
       - name: Zip build output
         working-directory: apps/desktop

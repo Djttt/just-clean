@@ -106,3 +106,24 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# === Rust core (flutter_rust_bridge) ===
+# 与 linux/CMakeLists.txt 同款：cargo 产 dll，POST_BUILD 拷到 exe 同目录
+# （runner/Release/），否则打包产物缺 rust_lib_spacepilot_desktop.dll。
+# cargo 的 target 目录在 workspace 根（crates/ffi 是 workspace 成员）。
+set(RUST_LIB_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../crates/ffi")
+set(RUST_WORKSPACE_TARGET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../target")
+set(RUST_LIB_NAME rust_lib_spacepilot_desktop)
+set(RUST_LIB_PATH "${RUST_WORKSPACE_TARGET_DIR}/release/${RUST_LIB_NAME}.dll")
+
+add_custom_target(cargo_build_frb ALL
+  COMMAND cargo build --release --lib --manifest-path "${RUST_LIB_SOURCE_DIR}/Cargo.toml"
+  BYPRODUCTS "${RUST_LIB_PATH}"
+  COMMENT "Building Rust core: cargo build --release -p ffi"
+)
+
+add_dependencies(${BINARY_NAME} cargo_build_frb)
+add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${RUST_LIB_PATH}" "$<TARGET_FILE_DIR:${BINARY_NAME}>/"
+  COMMENT "Bundling Rust cdylib next to the executable"
+)
