@@ -26,15 +26,25 @@ jobs:
           # Flutter 的 mac 产物是 universal（x86_64+arm64 fat），Rust 侧必须
           # 跟上：runner 只有宿主架构（arm64），Intel Mac 上 arm64-only dylib
           # 会 dlopen 失败（黑屏）。双 target 编完 lipo 合并。
-          rustup target add x86_64-apple-darwin arm64-apple-darwin
-          cargo build --release -p ffi --target arm64-apple-darwin
-          cargo build --release -p ffi --target x86_64-apple-darwin
-          TB="${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}"
-          mkdir -p "$TB/universal-release"
-          lipo -create "$TB/arm64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
-                       "$TB/x86_64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
-                       -output "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
-          lipo -info "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
+          set +e
+          {
+            set -x
+            rustup target add x86_64-apple-darwin arm64-apple-darwin
+            cargo build --release -p ffi --target arm64-apple-darwin
+            cargo build --release -p ffi --target x86_64-apple-darwin
+            TB="${CARGO_TARGET_DIR:-$GITHUB_WORKSPACE/target}"
+            mkdir -p "$TB/universal-release"
+            lipo -create "$TB/arm64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
+                         "$TB/x86_64-apple-darwin/release/librust_lib_spacepilot_desktop.dylib" \
+                         -output "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
+            lipo -info "$TB/universal-release/librust_lib_spacepilot_desktop.dylib"
+          } 2>&1 | tee "$RUNNER_TEMP/rust_universal.log"
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" != 0 ]; then
+            MSG=$(grep -aE "error|cannot|No such|fail" "$RUNNER_TEMP/rust_universal.log" | tail -8 | tr '\n\r"' '    ' | cut -c1-900)
+            echo "::error::RUSTUNIV $MSG"
+          fi
+          exit "$CODE"
 
       - name: Flutter macOS app
         working-directory: apps/desktop
