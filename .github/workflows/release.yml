@@ -32,7 +32,7 @@ jobs:
           CODE=${PIPESTATUS[0]}
           if [ "$CODE" != 0 ]; then
             { echo '### flutter build macos — last 120 lines'; echo '```'; tail -120 macos_build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            MSG=$(tail -14 macos_build.log | tr '\n\r"[]' '     ' | cut -c1-900)
+            MSG=$(grep -aE 'JCPHASE|PhaseScriptExecution|error:|fatal error|cp: |not signed|Abort' macos_build.log | tail -12 | tr '\n\r"' '    ' | cut -c1-900)
             echo "::error::MACBUILD-TAIL $MSG"
           fi
           exit "$CODE"

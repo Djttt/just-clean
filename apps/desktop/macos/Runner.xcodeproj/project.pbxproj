@@ -302,7 +302,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		A1B2C3D40000000000000F01 /* Build Rust cdylib */ = {
+				A1B2C3D40000000000000F01 /* Build Rust cdylib */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -319,22 +319,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# frb Rust cdylib into .app Contents/Frameworks\nset -ex\ntrap 'echo JCPHASE_FAIL_line_$LINENO' ERR
-PATH="$HOME/.cargo/bin:$PATH"
-cd "$SRCROOT/../.."
-TB="${CARGO_TARGET_DIR:-$PWD/target}"
-if [ "${CONFIGURATION:-Release}" = Release ]; then
-  cargo build --release -p ffi
-  SRC="$TB/release/librust_lib_spacepilot_desktop.dylib"
-else
-  cargo build -p ffi
-  SRC="$TB/debug/librust_lib_spacepilot_desktop.dylib"
-fi
-DEST="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
-mkdir -p "$DEST"
-cp "$SRC" "$DEST/"
-echo JCPHASE_OK
-";
+			shellScript = "# frb Rust cdylib into .app Contents/Frameworks\nset -ex\ntrap 'echo JCPHASE_FAIL_line_$LINENO' ERR\nPATH=\"$HOME/.cargo/bin:$PATH\"\ncd \"$SRCROOT/../..\"\nTB=\"${CARGO_TARGET_DIR:-$PWD/target}\"\nif [ \"${CONFIGURATION:-Release}\" = Release ]; then\n  cargo build --release -p ffi\n  SRC=\"$TB/release/librust_lib_spacepilot_desktop.dylib\"\nelse\n  cargo build -p ffi\n  SRC=\"$TB/debug/librust_lib_spacepilot_desktop.dylib\"\nfi\nDEST=\"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"\nmkdir -p \"$DEST\"\ncp \"$SRC\" \"$DEST/\"\ncodesign --force --sign - \"$DEST/librust_lib_spacepilot_desktop.dylib\" || echo JCPHASE_CODESIGN_SKIPPED\necho JCPHASE_OK\n";
 		};
 		3399D490228B24CF009A79C7 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
